@@ -1,0 +1,147 @@
+# alembic upgrade head on a fresh SQLite file (the migration the tests inspect)
+exit=0
+tables: alembic_version, doc_contract, doc_contract_field, doc_contract_problem, doc_contract_snapshot, doc_membership_record, doc_outbox, doc_transaction_record
+alembic_version: ['0001_confirm']
+
+# alembic upgrade head --sql for PostgreSQL 16 (offline render: no server needed)
+BEGIN;
+
+CREATE TABLE alembic_version (
+    version_num VARCHAR(32) NOT NULL, 
+    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+);
+
+-- Running upgrade  -> 0001_confirm
+
+CREATE TABLE doc_contract (
+    id VARCHAR(36) NOT NULL, 
+    status VARCHAR(32) DEFAULT 'review_pending' NOT NULL, 
+    prompt_version VARCHAR(32) NOT NULL, 
+    member_company_id VARCHAR(36), 
+    last_field_editor VARCHAR(36), 
+    confirmed_by VARCHAR(36), 
+    confirmed_at TIMESTAMP WITH TIME ZONE, 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE doc_contract_field (
+    id VARCHAR(36) NOT NULL, 
+    contract_id VARCHAR(36) NOT NULL, 
+    field_name VARCHAR(64) NOT NULL, 
+    value TEXT, 
+    confidence FLOAT DEFAULT '0' NOT NULL, 
+    flagged BOOLEAN DEFAULT false NOT NULL, 
+    state VARCHAR(16) DEFAULT 'extracted' NOT NULL, 
+    requires_review BOOLEAN DEFAULT false NOT NULL, 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(contract_id) REFERENCES doc_contract (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_doc_contract_field_contract ON doc_contract_field (contract_id);
+
+CREATE TABLE doc_contract_problem (
+    id VARCHAR(36) NOT NULL, 
+    contract_id VARCHAR(36) NOT NULL, 
+    code VARCHAR(64) NOT NULL, 
+    level VARCHAR(8) DEFAULT 'block' NOT NULL, 
+    field_name VARCHAR(64), 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(contract_id) REFERENCES doc_contract (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_doc_contract_problem_contract ON doc_contract_problem (contract_id);
+
+CREATE TABLE doc_contract_snapshot (
+    id VARCHAR(36) NOT NULL, 
+    contract_id VARCHAR(36) NOT NULL, 
+    payload JSONB NOT NULL, 
+    prompt_version VARCHAR(32) NOT NULL, 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    UNIQUE (contract_id), 
+    FOREIGN KEY(contract_id) REFERENCES doc_contract (id)
+);
+
+CREATE TABLE doc_outbox (
+    id VARCHAR(36) NOT NULL, 
+    event_type VARCHAR(64) NOT NULL, 
+    aggregate_id VARCHAR(36) NOT NULL, 
+    payload JSONB NOT NULL, 
+    published_at TIMESTAMP WITH TIME ZONE, 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_doc_outbox_aggregate ON doc_outbox (aggregate_id);
+
+CREATE TABLE doc_membership_record (
+    id VARCHAR(36) NOT NULL, 
+    contract_id VARCHAR(36) NOT NULL, 
+    company_id VARCHAR(36) NOT NULL, 
+    tier VARCHAR(32) NOT NULL, 
+    seats INTEGER DEFAULT '1' NOT NULL, 
+    start_date VARCHAR(10) NOT NULL, 
+    end_date VARCHAR(10) NOT NULL, 
+    revision INTEGER DEFAULT '1' NOT NULL, 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(contract_id) REFERENCES doc_contract (id)
+);
+
+CREATE INDEX ix_doc_membership_record_contract ON doc_membership_record (contract_id);
+
+CREATE TABLE doc_transaction_record (
+    id VARCHAR(36) NOT NULL, 
+    contract_id VARCHAR(36) NOT NULL, 
+    amount_cents INTEGER DEFAULT '0' NOT NULL, 
+    kind VARCHAR(32) DEFAULT 'membership_fee' NOT NULL, 
+    due_date VARCHAR(10), 
+    org_id VARCHAR(36) DEFAULT 'org-demo' NOT NULL, 
+    site_id VARCHAR(36) DEFAULT 'site-demo' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    created_by VARCHAR(36) DEFAULT 'system' NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    PRIMARY KEY (id), 
+    FOREIGN KEY(contract_id) REFERENCES doc_contract (id)
+);
+
+CREATE INDEX ix_doc_transaction_record_contract ON doc_transaction_record (contract_id);
+
+INSERT INTO alembic_version (version_num) VALUES ('0001_confirm') RETURNING alembic_version.version_num;
+
+COMMIT;
+

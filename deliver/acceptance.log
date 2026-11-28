@@ -1,0 +1,146 @@
+# python scripts/acceptance_demo.py
+AC1  a flagged field that is neither confirmed nor edited -> 422 listing that field
+HTTP 422
+
+$ POST /api/doc/contracts/{id}/confirm  (amount_cents still extracted, flagged)
+{
+  "detail": {
+    "code": "confirm_blocked",
+    "unmet": [
+      {
+        "code": "flagged_fields_unresolved",
+        "detail": "1 flagged field(s) are neither confirmed nor edited",
+        "fields": [
+          "amount_cents"
+        ]
+      }
+    ]
+  }
+}
+AC1 -> PASS (flagged_fields_unresolved lists ['amount_cents'], other unmet codes: [])
+
+AC2a one confirm writes the snapshot, the status change and the outbox event together
+HTTP 200
+
+$ POST /api/doc/contracts/{id}/confirm  (amount_cents edited)
+{
+  "contract_id": "a42f379a-215e-4879-8ac5-41d495e93aff",
+  "snapshot_id": "13e70ca2-62d8-453b-b94a-943ce2d5917e",
+  "status": "confirmed",
+  "confirmed_by": "user-reviewer-1",
+  "created": true,
+  "replayed": false,
+  "outbox_event_id": "bbf0a7a0-43bd-45cf-a9c1-49b17fc507b4"
+}
+doc_contract.status=confirmed confirmed_by=user-reviewer-1 confirmed_at=2026-11-28 01:18:25.450294
+doc_contract_snapshot.prompt_version=doc-extract-3.2 payload.amount=4700000 payload.confidence(company_name)=0.97
+doc_outbox event_type=['doc.contract.confirmed'] payload={'contract_id': 'a42f379a-215e-4879-8ac5-41d495e93aff', 'member_company_id': 'co-unique', 'prompt_version': 'doc-extract-3.2'}
+doc_membership_record company=co-unique tier=gold seats=12 2026-12-01..2027-11-30
+doc_transaction_record amount_cents=4700000 kind=membership_fee due_date=2026-12-01
+
+AC2b the same rows after a failure injected between flush and commit -> none of them persist
+raised: simulated failure between flush and commit
+
+$ rows in the database after the failed confirm
+{
+  "doc_contract.status": "review_pending",
+  "doc_contract.confirmed_by": null,
+  "doc_contract_snapshot rows": 0,
+  "doc_outbox rows": 0,
+  "doc_membership_record rows": 0,
+  "doc_transaction_record rows": 0
+}
+AC2 -> PASS
+
+AC3  a second confirm returns the same snapshot_id and writes no second event
+HTTP 200
+
+$ POST /api/doc/contracts/{id}/confirm  (second call)
+{
+  "contract_id": "a42f379a-215e-4879-8ac5-41d495e93aff",
+  "snapshot_id": "13e70ca2-62d8-453b-b94a-943ce2d5917e",
+  "status": "confirmed",
+  "confirmed_by": "user-reviewer-1",
+  "created": false,
+  "replayed": true,
+  "outbox_event_id": null
+}
+doc_contract_snapshot rows=1 doc_outbox rows=1
+AC3 -> PASS
+
+AC4  DOC_REQUIRE_SECOND_REVIEWER=true: the last field editor gets 403, another reviewer 200
+HTTP 403
+
+$ POST confirm as the last field editor
+{
+  "detail": {
+    "code": "second_reviewer_required",
+    "detail": "the last field editor cannot confirm"
+  }
+}
+HTTP 200
+
+$ POST confirm as a different reviewer
+{
+  "contract_id": "03fbf01b-4f71-4b24-ac5c-57701b1c37b9",
+  "snapshot_id": "4585ade1-52b2-4260-8757-822fe27fcbd1",
+  "status": "confirmed",
+  "confirmed_by": "user-reviewer-2",
+  "created": true,
+  "replayed": false,
+  "outbox_event_id": "fb198dde-cdb3-470e-934e-7891684308b5"
+}
+AC4 -> PASS
+
+block-level validation (422) and the member-company match states, for completeness
+block problem -> HTTP 422 {"code": "confirm_blocked", "unmet": [{"code": "blocking_validation", "detail": "1 block-level validation problem(s) remain", "fields": ["end_date"]}]}
+member_company_id not chosen -> HTTP 422 {"code": "confirm_blocked", "unmet": [{"code": "member_company_unresolved", "detail": "credit code match is unique; the member company must be chosen", "fields": ["uscc"]}]}
+
+$ GET confirm-preview (match state, candidates, before/after)
+{
+  "member_company": {
+    "uscc": "91310000MA1FL0XX1A",
+    "state": "unique",
+    "candidates": [
+      {
+        "id": "co-unique",
+        "name": "Harbour Lane Ltd",
+        "membership_state": "active"
+      }
+    ],
+    "resolved_company_id": null,
+    "needs": "nothing"
+  },
+  "membership": {
+    "action": "create",
+    "fields": {
+      "company_id": {
+        "before": null,
+        "after": "co-unique",
+        "changed": true
+      },
+      "tier": {
+        "before": null,
+        "after": "gold",
+        "changed": true
+      },
+      "seats": {
+        "before": null,
+        "after": 12,
+        "changed": true
+      },
+      "start_date": {
+        "before": null,
+        "after": "2026-12-01",
+        "changed": true
+      },
+      "end_date": {
+        "before": null,
+        "after": "2027-11-30",
+        "changed": true
+      }
+    }
+  }
+}
+
+RESULT: AC1 PASS / AC2a PASS / AC2b PASS / AC3 PASS / AC4 PASS

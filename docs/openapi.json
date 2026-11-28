@@ -1,0 +1,277 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Contract confirmation",
+    "description": "Contract confirmation for the document-automation module: preview what the confirmation will write,\nconfirm it in one transaction, or reject it with a reason.\n\nIdentity and rights arrive from S2-IAM through the gateway as ``X-Actor-Id`` and\n``X-Actor-Permissions`` (comma separated). ``doc.contract.confirm`` is required for confirm and\nreject; the gateway is responsible for authentication and for the read permission of the preview.\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/doc/contracts/{contract_id}/confirm-preview": {
+      "get": {
+        "summary": "Field-level diff of what confirm will write, plus the member-company match",
+        "operationId": "confirm_preview_api_doc_contracts__contract_id__confirm_preview_get",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contract Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "membership / transaction: action create|update|none with a before, after and changed flag per field; member_company: state unique|none|multiple, its candidates and what the reviewer has to do (nothing, create_or_pick_manually, pick_one).",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "contract_not_found (unknown id, or soft-deleted)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/doc/contracts/{contract_id}/confirm": {
+      "post": {
+        "summary": "Confirm: snapshot, status change, outbox event and the two records in one transaction",
+        "operationId": "confirm_api_doc_contracts__contract_id__confirm_post",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contract Id"
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "X-Actor-Permissions",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Permissions"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "contract_id, snapshot_id, status, confirmed_by, created and replayed. Repeating the call on a confirmed contract returns the same snapshot_id with replayed=true and writes nothing.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "permission_denied (no doc.contract.confirm) or second_reviewer_required"
+          },
+          "404": {
+            "description": "contract_not_found (unknown id, or soft-deleted)"
+          },
+          "422": {
+            "description": "confirm_blocked: unmet is a list of {code, detail, fields} - one item per unmet precondition"
+          }
+        }
+      }
+    },
+    "/api/doc/contracts/{contract_id}/reject": {
+      "post": {
+        "summary": "Reject with a reason: status becomes rejected and nothing else is written",
+        "operationId": "reject_api_doc_contracts__contract_id__reject_post",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Contract Id"
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "X-Actor-Permissions",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Permissions"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "contract_id, status (rejected) and the reason that was recorded.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "permission_denied (no doc.contract.confirm) or second_reviewer_required"
+          },
+          "404": {
+            "description": "contract_not_found (unknown id, or soft-deleted)"
+          },
+          "409": {
+            "description": "contract_already_confirmed: a confirmed contract cannot be rejected"
+          },
+          "422": {
+            "description": "reason_required: reason missing or blank"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "RejectRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the contract is rejected. Required: a blank or missing reason is a 422.",
+            "examples": [
+              "the renewal term does not match the signed annex"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "RejectRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
