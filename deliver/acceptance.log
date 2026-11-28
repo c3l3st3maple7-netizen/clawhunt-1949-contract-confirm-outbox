@@ -24,17 +24,17 @@ HTTP 200
 
 $ POST /api/doc/contracts/{id}/confirm  (amount_cents edited)
 {
-  "contract_id": "dfb8401a-9127-4193-8434-bb53d6073cb5",
-  "snapshot_id": "4ed9a055-781c-4d4e-b1b1-4112d3f34efb",
+  "contract_id": "8786e4b1-97e7-4c04-8f1d-23538c4889ce",
+  "snapshot_id": "fb23f433-34f9-419e-bf8d-4c4a257da989",
   "status": "confirmed",
   "confirmed_by": "user-reviewer-1",
   "created": true,
   "replayed": false,
-  "outbox_event_id": "c3aa6174-4321-417c-8328-909d68c00d72"
+  "outbox_event_id": "56393005-802c-4111-a18e-3f4a1b2a3029"
 }
-doc_contract.status=confirmed confirmed_by=user-reviewer-1 confirmed_at=2026-11-28 01:24:50.390326
+doc_contract.status=confirmed confirmed_by=user-reviewer-1 confirmed_at=2026-11-28 01:27:03.836177
 doc_contract_snapshot.prompt_version=doc-extract-3.2 payload.amount=4700000 payload.confidence(company_name)=0.97
-doc_outbox event_type=['doc.contract.confirmed'] payload={'contract_id': 'dfb8401a-9127-4193-8434-bb53d6073cb5', 'member_company_id': 'co-unique', 'prompt_version': 'doc-extract-3.2'}
+doc_outbox event_type=['doc.contract.confirmed'] payload={'contract_id': '8786e4b1-97e7-4c04-8f1d-23538c4889ce', 'member_company_id': 'co-unique', 'prompt_version': 'doc-extract-3.2'}
 doc_membership_record company=co-unique tier=gold seats=12 2026-12-01..2027-11-30
 doc_transaction_record amount_cents=4700000 kind=membership_fee due_date=2026-12-01
 
@@ -71,8 +71,8 @@ HTTP 200
 
 $ POST /api/doc/contracts/{id}/confirm  (second call)
 {
-  "contract_id": "dfb8401a-9127-4193-8434-bb53d6073cb5",
-  "snapshot_id": "4ed9a055-781c-4d4e-b1b1-4112d3f34efb",
+  "contract_id": "8786e4b1-97e7-4c04-8f1d-23538c4889ce",
+  "snapshot_id": "fb23f433-34f9-419e-bf8d-4c4a257da989",
   "status": "confirmed",
   "confirmed_by": "user-reviewer-1",
   "created": false,
@@ -96,13 +96,13 @@ HTTP 200
 
 $ POST confirm as a different reviewer
 {
-  "contract_id": "17cd8918-c8df-42eb-bbb8-2a055a8ffe83",
-  "snapshot_id": "51cf850b-10c0-429b-a31a-a078e93a76e9",
+  "contract_id": "b7375a8a-0f43-4b73-92f3-18bd7f6cd788",
+  "snapshot_id": "86b954f8-f31d-4360-8252-f21b380b0e67",
   "status": "confirmed",
   "confirmed_by": "user-reviewer-2",
   "created": true,
   "replayed": false,
-  "outbox_event_id": "69400649-9021-4ae9-be76-1ee17622c4a5"
+  "outbox_event_id": "f1899228-2bb7-4f2a-8a6e-8740fdc0b4cb"
 }
 AC4 -> PASS
 

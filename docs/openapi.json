@@ -19,6 +19,70 @@
               "type": "string",
               "title": "Contract Id"
             }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Id"
+            }
+          },
+          {
+            "name": "X-Actor-Permissions",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Permissions"
+            }
+          },
+          {
+            "name": "X-Gateway-Timestamp",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Timestamp"
+            }
+          },
+          {
+            "name": "X-Gateway-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Signature"
+            }
           }
         ],
         "responses": {
@@ -29,6 +93,9 @@
                 "schema": {}
               }
             }
+          },
+          "401": {
+            "description": "gateway_signature_required / gateway_signature_invalid / gateway_timestamp_stale"
           },
           "404": {
             "description": "contract_not_found (unknown id, or soft-deleted)"
@@ -91,6 +158,38 @@
               ],
               "title": "X-Actor-Permissions"
             }
+          },
+          {
+            "name": "X-Gateway-Timestamp",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Timestamp"
+            }
+          },
+          {
+            "name": "X-Gateway-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Signature"
+            }
           }
         ],
         "responses": {
@@ -101,6 +200,9 @@
                 "schema": {}
               }
             }
+          },
+          "401": {
+            "description": "gateway_signature_required / gateway_signature_invalid / gateway_timestamp_stale"
           },
           "403": {
             "description": "permission_denied (no doc.contract.confirm) or second_reviewer_required"
@@ -159,6 +261,38 @@
               ],
               "title": "X-Actor-Permissions"
             }
+          },
+          {
+            "name": "X-Gateway-Timestamp",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Timestamp"
+            }
+          },
+          {
+            "name": "X-Gateway-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gateway-Signature"
+            }
           }
         ],
         "requestBody": {
@@ -179,6 +313,9 @@
                 "schema": {}
               }
             }
+          },
+          "401": {
+            "description": "gateway_signature_required / gateway_signature_invalid / gateway_timestamp_stale"
           },
           "403": {
             "description": "permission_denied (no doc.contract.confirm) or second_reviewer_required"

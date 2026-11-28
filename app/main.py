@@ -6,7 +6,10 @@ key off ``code`` and show the Chinese text on the front end.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
+import time
 
 from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
@@ -70,9 +73,42 @@ def _error(status: int, code: str, **extra) -> JSONResponse:
 
 
 COMMON_ERRORS = {
+    401: {"description": "gateway_signature_required / gateway_signature_invalid / gateway_timestamp_stale"},
     403: {"description": "permission_denied (no doc.contract.confirm) or second_reviewer_required"},
     404: {"description": "contract_not_found (unknown id, or soft-deleted)"},
 }
+
+GATEWAY_MAX_SKEW_SECONDS = 300
+
+
+def _gateway_problem(actor: str | None, permissions: str | None, timestamp: str | None,
+                     signature: str | None) -> JSONResponse | None:
+    """Defence in depth behind S2-IAM.
+
+    With DOC_GATEWAY_SECRET unset (local runs, tests) the actor headers are taken as given, because
+    nothing but the gateway can reach the service. When the secret is set, every request must also
+    carry X-Gateway-Timestamp and X-Gateway-Signature = HMAC-SHA256(secret, actor|permissions|timestamp),
+    so a caller that slips past the gateway still cannot name itself another reviewer.
+    """
+    secret = os.environ.get("DOC_GATEWAY_SECRET")
+    if not secret:
+        return None
+    if not timestamp or not signature:
+        return _error(401, "gateway_signature_required")
+    try:
+        issued_at = int(timestamp)
+    except ValueError:
+        return _error(401, "gateway_signature_invalid")
+    if abs(time.time() - issued_at) > GATEWAY_MAX_SKEW_SECONDS:
+        return _error(401, "gateway_timestamp_stale")
+    expected = hmac.new(
+        secret.encode(),
+        f"{actor or ''}|{permissions or ''}|{issued_at}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        return _error(401, "gateway_signature_invalid")
+    return None
 
 
 @app.get(
@@ -83,9 +119,19 @@ COMMON_ERRORS = {
         "per field; member_company: state unique|none|multiple, its candidates and what the reviewer "
         "has to do (nothing, create_or_pick_manually, pick_one)."
     ),
-    responses={404: COMMON_ERRORS[404]},
+    responses={401: COMMON_ERRORS[401], 404: COMMON_ERRORS[404]},
 )
-def confirm_preview(contract_id: str, request: Request):
+def confirm_preview(
+    contract_id: str,
+    request: Request,
+    x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
+    x_actor_permissions: str | None = Header(default=None, alias="X-Actor-Permissions"),
+    x_gateway_timestamp: str | None = Header(default=None, alias="X-Gateway-Timestamp"),
+    x_gateway_signature: str | None = Header(default=None, alias="X-Gateway-Signature"),
+):
+    problem = _gateway_problem(x_actor_id, x_actor_permissions, x_gateway_timestamp, x_gateway_signature)
+    if problem is not None:
+        return problem
     session = app.state.session_factory()
     try:
         return preview(session, contract_id, app.state.directory)
@@ -112,7 +158,12 @@ def confirm(
     request: Request,
     x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
     x_actor_permissions: str | None = Header(default=None, alias="X-Actor-Permissions"),
+    x_gateway_timestamp: str | None = Header(default=None, alias="X-Gateway-Timestamp"),
+    x_gateway_signature: str | None = Header(default=None, alias="X-Gateway-Signature"),
 ):
+    problem = _gateway_problem(x_actor_id, x_actor_permissions, x_gateway_timestamp, x_gateway_signature)
+    if problem is not None:
+        return problem
     try:
         result = confirm_contract(
             app.state.session_factory,
@@ -157,7 +208,12 @@ def reject(
     request: Request,
     x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),
     x_actor_permissions: str | None = Header(default=None, alias="X-Actor-Permissions"),
+    x_gateway_timestamp: str | None = Header(default=None, alias="X-Gateway-Timestamp"),
+    x_gateway_signature: str | None = Header(default=None, alias="X-Gateway-Signature"),
 ):
+    problem = _gateway_problem(x_actor_id, x_actor_permissions, x_gateway_timestamp, x_gateway_signature)
+    if problem is not None:
+        return problem
     if not payload.reason or not payload.reason.strip():
         return _error(422, "reason_required")
     try:
