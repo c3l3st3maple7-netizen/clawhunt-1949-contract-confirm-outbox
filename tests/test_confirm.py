@@ -264,6 +264,36 @@ def test_a_concurrent_confirm_returns_the_snapshot_that_won(db, client, monkeypa
     session.close()
 
 
+def test_a_database_failure_on_the_http_path_leaves_nothing_behind(db, client):
+    """AC2 on the real route, with no test hook in play: a database trigger aborts the outbox insert,
+    so the request fails and the snapshot, status change, event and records are all rolled back."""
+    from sqlalchemy import text
+
+    contract_id = seed_contract(db)
+    resolve_flagged(db, contract_id)
+
+    session = db()
+    session.execute(text(
+        "CREATE TRIGGER fail_outbox BEFORE INSERT ON doc_outbox "
+        "BEGIN SELECT RAISE(ABORT, 'outbox unavailable'); END;"
+    ))
+    session.commit()
+    session.close()
+
+    response = client.post(f"/api/doc/contracts/{contract_id}/confirm", headers=CONFIRM_HEADERS)
+    assert response.status_code == 500, response.text
+
+    session = db()
+    contract = session.get(Contract, contract_id)
+    assert contract.status == "review_pending"
+    assert contract.confirmed_by is None and contract.confirmed_at is None
+    assert session.scalars(select(ContractSnapshot).where(ContractSnapshot.contract_id == contract_id)).all() == []
+    assert session.scalars(select(OutboxEvent).where(OutboxEvent.aggregate_id == contract_id)).all() == []
+    assert session.scalars(select(MembershipRecord).where(MembershipRecord.contract_id == contract_id)).all() == []
+    assert session.scalars(select(TransactionRecord).where(TransactionRecord.contract_id == contract_id)).all() == []
+    session.close()
+
+
 def test_second_reviewer_flag_comes_from_the_environment(db, client, monkeypatch):
     monkeypatch.setenv("DOC_REQUIRE_SECOND_REVIEWER", "true")
     contract_id = seed_contract(db)

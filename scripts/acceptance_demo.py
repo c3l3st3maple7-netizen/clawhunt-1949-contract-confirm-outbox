@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 os.environ["DOC_REQUIRE_SECOND_REVIEWER"] = "false"
 
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 
 from app import main as doc_main  # noqa: E402
 from app.confirm import confirm_contract  # noqa: E402
@@ -168,6 +169,36 @@ def main() -> int:
     ) == 0
     print(f"AC2 -> {'PASS' if ok_ac2a and ok_ac2b else 'FAIL'}")
 
+    print("\nAC2c the same guarantee on the real HTTP route: a database trigger aborts the outbox insert")
+    trigger_id = seed(factory)
+    resolve_flagged(factory, trigger_id)
+    session = factory()
+    session.execute(text(
+        "CREATE TRIGGER fail_outbox BEFORE INSERT ON doc_outbox "
+        "BEGIN SELECT RAISE(ABORT, 'outbox unavailable'); END;"
+    ))
+    session.commit()
+    session.close()
+    failed = client.post(f"/api/doc/contracts/{trigger_id}/confirm", headers=HEADERS)
+    print(f"HTTP {failed.status_code}")
+    session = factory()
+    after = {
+        "doc_contract.status": session.get(Contract, trigger_id).status,
+        "doc_contract.confirmed_by": session.get(Contract, trigger_id).confirmed_by,
+        "doc_contract_snapshot rows": session.query(ContractSnapshot).filter_by(contract_id=trigger_id).count(),
+        "doc_outbox rows": session.query(OutboxEvent).filter_by(aggregate_id=trigger_id).count(),
+        "doc_membership_record rows": session.query(MembershipRecord).filter_by(contract_id=trigger_id).count(),
+        "doc_transaction_record rows": session.query(TransactionRecord).filter_by(contract_id=trigger_id).count(),
+    }
+    session.execute(text("DROP TRIGGER fail_outbox"))
+    session.commit()
+    session.close()
+    show("rows in the database after the failed HTTP confirm", after)
+    ok_ac2c = failed.status_code == 500 and after["doc_contract.status"] == "review_pending" and sum(
+        v for k, v in after.items() if k.endswith("rows")
+    ) == 0
+    print(f"AC2c -> {'PASS' if ok_ac2c else 'FAIL'}")
+
     print("\nAC3  a second confirm returns the same snapshot_id and writes no second event")
     again = client.post(f"/api/doc/contracts/{contract_id}/confirm", headers=HEADERS)
     print(f"HTTP {again.status_code}")
@@ -224,9 +255,10 @@ def main() -> int:
     show("GET confirm-preview (match state, candidates, before/after)",
          {"member_company": preview["member_company"], "membership": preview["membership"]})
 
-    passed = all([ok_ac1, ok_ac2a, ok_ac2b, ok_ac3, ok_ac4])
+    passed = all([ok_ac1, ok_ac2a, ok_ac2b, ok_ac2c, ok_ac3, ok_ac4])
     print(f"\nRESULT: AC1 {'PASS' if ok_ac1 else 'FAIL'} / AC2a {'PASS' if ok_ac2a else 'FAIL'} / "
-          f"AC2b {'PASS' if ok_ac2b else 'FAIL'} / AC3 {'PASS' if ok_ac3 else 'FAIL'} / "
+          f"AC2b {'PASS' if ok_ac2b else 'FAIL'} / AC2c {'PASS' if ok_ac2c else 'FAIL'} / "
+          f"AC3 {'PASS' if ok_ac3 else 'FAIL'} / "
           f"AC4 {'PASS' if ok_ac4 else 'FAIL'}")
     return 0 if passed else 1
 

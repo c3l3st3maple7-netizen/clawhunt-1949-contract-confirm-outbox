@@ -42,7 +42,7 @@ Every failure carries `{"detail": {"code": ..., ...}}` so the workbench can key 
 | code | meaning | fields carried |
 | --- | --- | --- |
 | `status_not_review_pending` | contract is not awaiting review | - |
-| `flagged_fields_unresolved` | flagged field still `extracted` (neither confirmed nor edited) | the flagged field names |
+| `flagged_fields_unresolved` | the field is flagged **and** its state is still `extracted` (neither `confirmed` nor `edited`) — the rule is `field.flagged and field.state not in ("confirmed", "edited")`; a flagged field that was confirmed or edited does not block, and an unflagged field never does | the flagged field names |
 | `blocking_validation` | a `block`-level validation problem remains (warnings do not block) | the field or code of each problem |
 | `member_company_unresolved` | `member_company_id` not chosen (a unique credit-code hit still needs the reviewer to accept it) | `uscc` |
 
@@ -75,7 +75,7 @@ app/db.py         engine and session factory (DOC_DATABASE_URL)
 migrations/       Alembic 0001_confirm (snapshot, outbox and their neighbours; JSONB on PostgreSQL)
 docs/openapi.json the exported description of the three routes
 scripts/          export_openapi.py, acceptance_demo.py, deliver.sh
-tests/            30 pytest tests
+tests/            31 pytest tests
 deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi.log
 ```
 
@@ -85,7 +85,7 @@ deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python -m pytest -q              # 30 passed
+python -m pytest -q              # 31 passed
 alembic upgrade head             # the doc_* tables (DOC_DATABASE_URL, else ./doc.db)
 uvicorn app.main:app --port 8080 # http://127.0.0.1:8080/docs
 python scripts/acceptance_demo.py  # the four acceptance criteria, raw output
@@ -108,7 +108,7 @@ no network and no CRM.
 | # | criterion | test | raw evidence |
 | --- | --- | --- | --- |
 | 1 | an unprocessed flagged field makes confirm return 422 listing it | `test_unresolved_flagged_field_blocks_confirm_with_its_name` (422, `confirm_blocked`, `flagged_fields_unresolved` with `fields: ["amount_cents"]`); `test_confirmed_or_edited_flagged_field_unblocks`; `test_block_level_problem_blocks_confirm`; `test_warning_level_problem_does_not_block`; `test_several_unmet_conditions_are_all_listed` | `deliver/pytest.log`, `deliver/acceptance.log` AC1 |
-| 2 | snapshot, status change and outbox event land in one transaction; a mid-way exception leaves none of them | `test_confirm_writes_snapshot_status_and_outbox_together`; `test_a_failure_before_commit_leaves_nothing_behind` (raises through the fault hook after every row was flushed; contract still `review_pending`, no snapshot, event, membership or transaction row) | `deliver/acceptance.log` AC2a / AC2b |
+| 2 | snapshot, status change and outbox event land in one transaction; a mid-way exception leaves none of them | `test_confirm_writes_snapshot_status_and_outbox_together`; `test_a_failure_before_commit_leaves_nothing_behind` (raises through the fault hook after every row was flushed; contract still `review_pending`, no snapshot, event, membership or transaction row); `test_a_database_failure_on_the_http_path_leaves_nothing_behind` (a SQLite trigger aborts the outbox INSERT on the real route: HTTP 500 and none of the rows persist) | `deliver/acceptance.log` AC2a / AC2b / AC2c |
 | 3 | a repeated confirm returns the same snapshot_id | `test_confirm_twice_returns_the_same_snapshot_and_one_event` (equal ids, `replayed: true`, one snapshot row, one event); `test_a_concurrent_confirm_returns_the_snapshot_that_won` | `deliver/acceptance.log` AC3 |
 | 4 | with dual review on, the last field editor gets 403 | `test_last_field_editor_cannot_confirm_when_second_review_required` (403 `second_reviewer_required`, then 200 for a different reviewer); `test_same_editor_may_confirm_when_second_review_is_off`; `test_second_reviewer_flag_comes_from_the_environment` | `deliver/acceptance.log` AC4 |
 
