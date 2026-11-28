@@ -20,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ["DOC_REQUIRE_SECOND_REVIEWER"] = "false"
+os.environ["DOC_ALLOW_UNSIGNED_ACTOR_HEADERS"] = "true"  # local demo: no gateway in front
+os.environ.pop("DOC_GATEWAY_SECRET", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402

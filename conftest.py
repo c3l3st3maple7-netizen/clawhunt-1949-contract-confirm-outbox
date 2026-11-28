@@ -90,6 +90,15 @@ def client(db):
         yield test_client
 
 
+@pytest.fixture(autouse=True)
+def _allow_unsigned_actor_headers(monkeypatch):
+    """These tests exercise the business rules, not the gateway handshake: an unsigned local run is
+    allowed explicitly here, exactly as a developer allows it with DOC_ALLOW_UNSIGNED_ACTOR_HEADERS.
+    tests/test_gateway.py sets DOC_GATEWAY_SECRET on top of this to test the signed path."""
+    monkeypatch.setenv("DOC_ALLOW_UNSIGNED_ACTOR_HEADERS", "true")
+    monkeypatch.delenv("DOC_GATEWAY_SECRET", raising=False)
+
+
 CONFIRM_HEADERS = {
     "X-Actor-Id": "user-reviewer-1",
     "X-Actor-Permissions": "doc.contract.confirm",

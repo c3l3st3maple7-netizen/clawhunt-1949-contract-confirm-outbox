@@ -83,16 +83,20 @@ GATEWAY_MAX_SKEW_SECONDS = 300
 
 def _gateway_problem(actor: str | None, permissions: str | None, timestamp: str | None,
                      signature: str | None) -> JSONResponse | None:
-    """Defence in depth behind S2-IAM.
+    """Identity comes from S2-IAM through the gateway, and the service fails closed about it.
 
-    With DOC_GATEWAY_SECRET unset (local runs, tests) the actor headers are taken as given, because
-    nothing but the gateway can reach the service. When the secret is set, every request must also
-    carry X-Gateway-Timestamp and X-Gateway-Signature = HMAC-SHA256(secret, actor|permissions|timestamp),
-    so a caller that slips past the gateway still cannot name itself another reviewer.
+    With DOC_GATEWAY_SECRET set, every request must carry X-Gateway-Timestamp and
+    X-Gateway-Signature = HMAC-SHA256(secret, actor|permissions|timestamp); a caller that slips past the
+    gateway cannot name itself another reviewer or widen its permissions. With no secret the service
+    refuses every request (401 gateway_auth_not_configured) instead of believing the headers, unless
+    the operator explicitly allows unsigned headers for a local run with
+    DOC_ALLOW_UNSIGNED_ACTOR_HEADERS=true.
     """
     secret = os.environ.get("DOC_GATEWAY_SECRET")
     if not secret:
-        return None
+        if os.environ.get("DOC_ALLOW_UNSIGNED_ACTOR_HEADERS", "false").lower() in {"1", "true", "yes"}:
+            return None
+        return _error(401, "gateway_auth_not_configured")
     if not timestamp or not signature:
         return _error(401, "gateway_signature_required")
     try:

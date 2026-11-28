@@ -30,7 +30,7 @@ Every failure carries `{"detail": {"code": ..., ...}}` so the workbench can key 
 
 | status | code | when |
 | --- | --- | --- |
-| 401 | `gateway_signature_required` / `gateway_signature_invalid` / `gateway_timestamp_stale` | `DOC_GATEWAY_SECRET` is set and the actor headers are unsigned, stale or tampered |
+| 401 | `gateway_auth_not_configured` / `gateway_signature_required` / `gateway_signature_invalid` / `gateway_timestamp_stale` | no `DOC_GATEWAY_SECRET` and unsigned headers not explicitly allowed, or the actor headers are unsigned, stale or tampered |
 | 403 | `permission_denied` | the caller lacks `doc.contract.confirm` |
 | 403 | `second_reviewer_required` | `DOC_REQUIRE_SECOND_REVIEWER=true` and the caller is the last field editor |
 | 404 | `contract_not_found` | unknown id, or `deleted_at` set |
@@ -76,7 +76,7 @@ app/db.py         engine and session factory (DOC_DATABASE_URL)
 migrations/       Alembic 0001_confirm (snapshot, outbox and their neighbours; JSONB on PostgreSQL)
 docs/openapi.json the exported description of the three routes
 scripts/          export_openapi.py, acceptance_demo.py, deliver.sh
-tests/            36 pytest tests
+tests/            37 pytest tests
 deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi.log
 ```
 
@@ -86,9 +86,11 @@ deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python -m pytest -q              # 36 passed
+python -m pytest -q              # 37 passed
 alembic upgrade head             # the doc_* tables (DOC_DATABASE_URL, else ./doc.db)
 uvicorn app.main:app --port 8080 # http://127.0.0.1:8080/docs
+# behind the gateway: DOC_GATEWAY_SECRET=... uvicorn app.main:app
+# by hand, without a gateway: DOC_ALLOW_UNSIGNED_ACTOR_HEADERS=true uvicorn app.main:app
 python scripts/acceptance_demo.py  # the four acceptance criteria, raw output
 ./scripts/deliver.sh               # regenerate deliver/*.log from a clean state
 ```
@@ -99,7 +101,8 @@ Environment variables (configuration and secrets only ever come from the environ
 | --- | --- | --- |
 | `DOC_DATABASE_URL` | `sqlite://` (app), `sqlite:///./doc.db` (Alembic) | SQLAlchemy URL; e.g. `postgresql+psycopg://user:pass@host:5432/doc` |
 | `DOC_REQUIRE_SECOND_REVIEWER` | `false` | `true` makes the last field editor unable to confirm |
-| `DOC_GATEWAY_SECRET` | unset | when set, actor headers must also carry `X-Gateway-Timestamp` and `X-Gateway-Signature = HMAC-SHA256(secret, "actor|permissions|timestamp")`, max 300 s old; unsigned, stale or tampered requests get 401 |
+| `DOC_GATEWAY_SECRET` | unset | the shared secret the gateway signs actor headers with: `X-Gateway-Signature = HMAC-SHA256(secret, "actor|permissions|timestamp")`, max 300 s old. **Required in deployment** — with no secret the service fails closed (401) rather than trusting the headers |
+| `DOC_ALLOW_UNSIGNED_ACTOR_HEADERS` | `false` | local runs only: `true` accepts actor headers without a signature when no secret is configured (the test suite and `scripts/acceptance_demo.py` set it themselves) |
 
 `requirements.txt` pins everything, including `alembic`, `pytest`, `uvicorn` and the PostgreSQL driver
 `psycopg[binary]`, so the commands above work in an empty virtualenv. The test run needs no database,
@@ -114,7 +117,7 @@ no network and no CRM.
 | 3 | a repeated confirm returns the same snapshot_id | `test_confirm_twice_returns_the_same_snapshot_and_one_event` (equal ids, `replayed: true`, one snapshot row, one event); `test_a_concurrent_confirm_returns_the_snapshot_that_won` | `deliver/acceptance.log` AC3 |
 | 4 | with dual review on, the last field editor gets 403 | `test_last_field_editor_cannot_confirm_when_second_review_required` (403 `second_reviewer_required`, then 200 for a different reviewer); `test_same_editor_may_confirm_when_second_review_is_off`; `test_second_reviewer_flag_comes_from_the_environment` | `deliver/acceptance.log` AC4 |
 
-Also covered: the optional gateway signature (`DOC_GATEWAY_SECRET`; unsigned, stale and tampered actor headers get 401, `tests/test_gateway.py`), reject without a reason (422 `reason_required`), reject writes nothing else, a rejected
+Also covered: the gateway handshake (`tests/test_gateway.py`: no secret and no escape hatch → 401 fail closed, unsigned / stale / tampered actor headers → 401, correctly signed → 200, the preview covered too), reject without a reason (422 `reason_required`), reject writes nothing else, a rejected
 contract cannot be confirmed, a confirmed contract cannot be rejected (409), the preview writes
 nothing, preview create / update / none and the three match states, the permission check on confirm
 and reject, 404 for an unknown contract, and the migration: `test_migration_creates_the_snapshot_and_outbox_tables`
@@ -136,11 +139,13 @@ of the CRM — replace the stub with the S2-CRM call and the rest of the code is
 
 Until `member_company_id` is set on the contract, confirm answers 422 `member_company_unresolved`.
 S2-IAM is the other seam: the gateway resolves the actor and their rights and forwards
-`X-Actor-Id` / `X-Actor-Permissions`. Setting `DOC_GATEWAY_SECRET` adds defence in depth: the same
-gateway signs `actor|permissions|timestamp` with HMAC-SHA256 (`X-Gateway-Signature`,
+`X-Actor-Id` / `X-Actor-Permissions`. The service does not simply believe those headers: the gateway
+signs `actor|permissions|timestamp` with HMAC-SHA256 (`DOC_GATEWAY_SECRET`, `X-Gateway-Signature`,
 `X-Gateway-Timestamp`, 300 s window), and a request that bypasses the gateway cannot name another
-reviewer or widen its permissions without the secret. Without the variable (local runs, the test
-suite) the headers are taken as given, because nothing but the gateway can reach the service.
+reviewer or widen its permissions without the secret. With no secret configured the service answers
+401 `gateway_auth_not_configured` instead of trusting the headers — a deployment that forgets the
+configuration fails closed. Only an explicit local flag, `DOC_ALLOW_UNSIGNED_ACTOR_HEADERS=true`,
+opens the unsigned path, and the test suite and demo script set it for themselves.
 
 ## Notes and deliberate choices
 

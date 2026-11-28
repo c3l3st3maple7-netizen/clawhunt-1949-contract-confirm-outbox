@@ -24,6 +24,18 @@ def signed(actor: str, permissions: str, issued_at: int | None = None) -> dict[s
     }
 
 
+def test_without_a_secret_and_without_the_escape_hatch_the_service_fails_closed(db, client, monkeypatch):
+    """A deployment that forgot DOC_GATEWAY_SECRET must not silently believe the actor headers."""
+    contract_id = seed_contract(db)
+    resolve_flagged(db, contract_id)
+    monkeypatch.delenv("DOC_GATEWAY_SECRET", raising=False)
+    monkeypatch.delenv("DOC_ALLOW_UNSIGNED_ACTOR_HEADERS", raising=False)
+
+    response = client.post(f"/api/doc/contracts/{contract_id}/confirm", headers=CONFIRM_HEADERS)
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "gateway_auth_not_configured"
+
+
 def test_unsigned_actor_headers_are_refused_when_a_secret_is_set(db, client, monkeypatch):
     contract_id = seed_contract(db)
     resolve_flagged(db, contract_id)
