@@ -1,0 +1,5 @@
+python: 3.12.16 Linux-7.0.0-1020-azure-x86_64-with-glibc2.43
+fastapi: 0.165.0
+sqlalchemy: 2.1.9
+alembic: 1.20.1
+psycopg: 3.3.9

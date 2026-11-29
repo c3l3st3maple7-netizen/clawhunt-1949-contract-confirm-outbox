@@ -1,0 +1,44 @@
+$ psql -c "select version_num from alembic_version"
+ version_num  
+--------------
+ 0001_confirm
+(1 row)
+
+$ psql -c "\dt doc_*"
+       table_name       
+------------------------
+ doc_contract
+ doc_contract_field
+ doc_contract_problem
+ doc_contract_snapshot
+ doc_membership_record
+ doc_outbox
+ doc_transaction_record
+(7 rows)
+
+-- the payload columns are really JSONB, not JSON
+      table_name       | column_name | data_type 
+-----------------------+-------------+-----------
+ doc_contract_snapshot | payload     | jsonb
+ doc_outbox            | payload     | jsonb
+(2 rows)
+
+-- the snapshot can only be written once per contract
+                conname                | pg_get_constraintdef 
+---------------------------------------+----------------------
+ doc_contract_snapshot_pkey            | PRIMARY KEY (id)
+ doc_contract_snapshot_contract_id_key | UNIQUE (contract_id)
+(2 rows)
+
+-- every business table carries the platform common columns
+       table_name       | common_columns 
+------------------------+----------------
+ doc_contract           |              7
+ doc_contract_field     |              7
+ doc_contract_problem   |              7
+ doc_contract_snapshot  |              7
+ doc_membership_record  |              7
+ doc_outbox             |              7
+ doc_transaction_record |              7
+(7 rows)
+

@@ -1,0 +1,14 @@
+$ psql -c "select version_num from alembic_version"
+ version_num 
+-------------
+(0 rows)
+
+$ psql -c "select table_name from information_schema.tables where table_name like doc\_%"
+ table_name 
+------------
+(0 rows)
+
+doc_* tables left after downgrade: 0
+alembic_version rows after downgrade: 0
+-- a JSONB payload column survived the downgrade only if this is 0
+0

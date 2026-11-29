@@ -1,0 +1,896 @@
+Current runner version: '2.338.2'
+##[group]Runner Image Provisioner
+Hosted Compute Agent
+Version: 20261111.635
+Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+Build Date: 2026-11-11T01:49:01Z
+Worker ID: {33c4cb3d-73d6-498f-9838-31cdbb4b2560}
+Region: westus3
+Cloud: Azure
+##[endgroup]
+##[group]Operating System
+Ubuntu
+26.04.1
+LTS
+##[endgroup]
+##[group]Runner Image
+Image: ubuntu-26.04
+Version: 20261122.9.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+##[endgroup]
+##[group]GITHUB_TOKEN Permissions
+Contents: read
+Metadata: read
+##[endgroup]
+Secret source: Actions
+Cache mode: write
+Prepare workflow directory
+Prepare all required actions
+Getting action download info
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+Complete job name: PostgreSQL 16 — migration up/down and the full pytest suite
+##[group]Checking docker version
+##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+'1.54'
+Docker daemon API version: '1.54'
+##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+'1.54'
+Docker client API version: '1.54'
+##[endgroup]
+##[group]Clean up resources from previous jobs
+##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=69ec33"
+##[command]/usr/bin/docker network prune --force --filter "label=69ec33"
+##[endgroup]
+##[group]Create local container network
+##[command]/usr/bin/docker network create --label 69ec33 github_network_afab1d7dc8f440538ade301bc978ba7a
+6f98e51bfd9f2d0a7f2f7c288ade30b8a04da8546d6d60175b48086c1a05cd9e
+##[endgroup]
+##[group]Starting postgres service container
+##[command]/usr/bin/docker pull pgvector/pgvector:pg16
+pg16: Pulling from pgvector/pgvector
+dacdcfbc697e: Pulling fs layer
+dd051e1b8c92: Pulling fs layer
+85320d1bc048: Pulling fs layer
+c8474e93cf43: Pulling fs layer
+03a9acd43566: Pulling fs layer
+705db54eb6f9: Pulling fs layer
+40a1c034d098: Pulling fs layer
+a0c21698d159: Pulling fs layer
+d66fa994cd3b: Pulling fs layer
+53b079a925c4: Pulling fs layer
+bbc81ca93e43: Pulling fs layer
+02082338f6fc: Pulling fs layer
+88d6e4059ddb: Pulling fs layer
+85a95895b814: Pulling fs layer
+ae3b39dd856e: Pulling fs layer
+eee1703e0e36: Pulling fs layer
+c8474e93cf43: Download complete
+85320d1bc048: Download complete
+02082338f6fc: Download complete
+bbc81ca93e43: Download complete
+40a1c034d098: Download complete
+dd051e1b8c92: Download complete
+705db54eb6f9: Download complete
+88d6e4059ddb: Download complete
+85a95895b814: Download complete
+ae3b39dd856e: Download complete
+eee1703e0e36: Download complete
+dacdcfbc697e: Download complete
+03a9acd43566: Download complete
+a0c21698d159: Download complete
+53b079a925c4: Download complete
+837ceb5aa9a0: Download complete
+d66fa994cd3b: Download complete
+dd051e1b8c92: Pull complete
+eee1703e0e36: Pull complete
+85320d1bc048: Pull complete
+03a9acd43566: Pull complete
+dacdcfbc697e: Pull complete
+40a1c034d098: Pull complete
+705db54eb6f9: Pull complete
+a0c21698d159: Pull complete
+c8474e93cf43: Pull complete
+02082338f6fc: Pull complete
+bbc81ca93e43: Pull complete
+88d6e4059ddb: Pull complete
+85a95895b814: Pull complete
+ae3b39dd856e: Pull complete
+53b079a925c4: Pull complete
+d66fa994cd3b: Pull complete
+Digest: sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+Status: Downloaded newer image for pgvector/pgvector:pg16
+docker.io/pgvector/pgvector:pg16
+##[command]/usr/bin/docker create --name 4ef3a201bb7a4c67a61b19cbe4e64b07_pgvectorpgvectorpg16_5be9a7 --label 69ec33 --network github_network_afab1d7dc8f440538ade301bc978ba7a --network-alias postgres -p 5432:5432 --health-cmd "pg_isready -U doc -d doc" --health-interval 5s --health-timeout 5s --health-retries 30 -e "POSTGRES_USER=doc" -e "POSTGRES_PASSWORD=doc" -e "POSTGRES_DB=doc" -e GITHUB_ACTIONS=true -e CI=true pgvector/pgvector:pg16
+f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+##[command]/usr/bin/docker start f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+##[command]/usr/bin/docker ps --all --filter id=f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df Up Less than a second (health: starting)
+##[command]/usr/bin/docker port f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+5432/tcp -> 0.0.0.0:5432
+5432/tcp -> [::]:5432
+##[endgroup]
+##[group]Waiting for all services to be ready
+##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+starting
+postgres service is starting, waiting 2 seconds before checking again.
+##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+starting
+postgres service is starting, waiting 3 seconds before checking again.
+##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+healthy
+postgres service is healthy.
+##[endgroup]
+##[group]Run actions/checkout@v4
+with:
+  repository: c3l3st3maple7-netizen/clawhunt-1949-contract-confirm-outbox
+  token: ***
+  ssh-strict: true
+  ssh-user: git
+  persist-credentials: true
+  clean: true
+  sparse-checkout-cone-mode: true
+  fetch-depth: 1
+  fetch-tags: false
+  show-progress: true
+  lfs: false
+  submodules: false
+  set-safe-directory: true
+  allow-unsafe-pr-checkout: false
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+##[endgroup]
+Syncing repository: c3l3st3maple7-netizen/clawhunt-1949-contract-confirm-outbox
+##[group]Getting Git version info
+Working directory is '/home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox'
+[command]/usr/bin/git version
+git version 2.56.1
+##[endgroup]
+Temporarily overriding HOME='/home/runner/work/_temp/13283c52-ebd4-42ce-afd3-2d0df2582ba6' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox
+Deleting the contents of '/home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox'
+##[group]Initializing the repository
+[command]/usr/bin/git init /home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox/.git/
+[command]/usr/bin/git remote add origin https://github.com/c3l3st3maple7-netizen/clawhunt-1949-contract-confirm-outbox
+##[endgroup]
+##[group]Disabling automatic garbage collection
+[command]/usr/bin/git config --local gc.auto 0
+##[endgroup]
+##[group]Setting up auth
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+##[endgroup]
+##[group]Fetching the repository
+[command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +50692d189141a2c96200052d715be66ab25ca594:refs/remotes/origin/main
+From https://github.com/c3l3st3maple7-netizen/clawhunt-1949-contract-confirm-outbox
+ * [new ref]         50692d189141a2c96200052d715be66ab25ca594 -> origin/main
+##[endgroup]
+##[group]Determining the checkout info
+##[endgroup]
+[command]/usr/bin/git sparse-checkout disable
+[command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+##[group]Checking out the ref
+[command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+Switched to a new branch 'main'
+branch 'main' set up to track 'origin/main'.
+##[endgroup]
+[command]/usr/bin/git log -1 --format=%H
+50692d189141a2c96200052d715be66ab25ca594
+##[group]Run actions/setup-python@v5
+with:
+  python-version: 3.12
+  check-latest: false
+  token: ***
+  update-environment: true
+  allow-prereleases: false
+  freethreaded: false
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+##[endgroup]
+##[group]Installed versions
+(node:2619) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Successfully set up CPython (3.12.16)
+##[endgroup]
+##[group]Run set -euo pipefail
+set -euo pipefail
+mkdir -p deliver
+{
+  echo "## PostgreSQL 16 service container"
+  echo '```'
+  psql -c "select version();"
+  psql -c "select current_setting('server_version_num') as server_version_num;"
+  psql -c "create extension if not exists vector;"
+  psql -c "select extname, extversion from pg_extension order by 1;"
+  echo '```'
+} | tee deliver/postgres-server.log
+{
+  echo "### PostgreSQL 16 service container"
+  echo
+  echo '```'
+  psql -tAc "select version();"
+  psql -tAc "select 'pgvector ' || extversion from pg_extension where extname = 'vector';"
+  echo '```'
+} >> "$GITHUB_STEP_SUMMARY"
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+## PostgreSQL 16 service container
+```
+                                                           version                                                            
+------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+(1 row)
+
+ server_version_num 
+--------------------
+ 160016
+(1 row)
+
+CREATE EXTENSION
+ extname | extversion 
+---------+------------
+ plpgsql | 1.0
+ vector  | 0.8.7
+(2 rows)
+
+```
+##[group]Run set -euo pipefail
+set -euo pipefail
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python - <<'PY' | tee deliver/postgres-environment.log
+import platform, sys
+import alembic, fastapi, psycopg, sqlalchemy
+print("python:", sys.version.split()[0], platform.platform())
+print("fastapi:", fastapi.__version__)
+print("sqlalchemy:", sqlalchemy.__version__)
+print("alembic:", alembic.__version__)
+print("psycopg:", psycopg.__version__)
+PY
+pip freeze | tee deliver/postgres-pip-freeze.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+Requirement already satisfied: pip in /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages (26.3)
+Collecting fastapi==0.165.0 (from -r requirements.txt (line 2))
+  Downloading fastapi-0.165.0-py3-none-any.whl.metadata (27 kB)
+Collecting sqlalchemy==2.1.9 (from -r requirements.txt (line 3))
+  Downloading sqlalchemy-2.1.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (9.7 kB)
+Collecting pydantic==2.12.5 (from -r requirements.txt (line 4))
+  Downloading pydantic-2.12.5-py3-none-any.whl.metadata (90 kB)
+Collecting alembic==1.20.1 (from -r requirements.txt (line 5))
+  Downloading alembic-1.20.1-py3-none-any.whl.metadata (7.3 kB)
+Collecting uvicorn==0.54.0 (from -r requirements.txt (line 6))
+  Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+Collecting psycopg==3.3.9 (from psycopg[binary]==3.3.9->-r requirements.txt (line 8))
+  Downloading psycopg-3.3.9-py3-none-any.whl.metadata (4.4 kB)
+Collecting pytest==9.2.0 (from -r requirements.txt (line 10))
+  Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+Collecting httpx2==2.16.2 (from -r requirements.txt (line 11))
+  Downloading httpx2-2.16.2-py3-none-any.whl.metadata (10.0 kB)
+Collecting starlette>=1.6.0 (from fastapi==0.165.0->-r requirements.txt (line 2))
+  Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+Collecting anyio>=4.1.0 (from fastapi==0.165.0->-r requirements.txt (line 2))
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting typing-extensions>=4.8.0 (from fastapi==0.165.0->-r requirements.txt (line 2))
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting typing-inspection>=0.4.2 (from fastapi==0.165.0->-r requirements.txt (line 2))
+  Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+Collecting annotated-doc>=0.0.2 (from fastapi==0.165.0->-r requirements.txt (line 2))
+  Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+Collecting opentelemetry-api>=1.44.0 (from fastapi==0.165.0->-r requirements.txt (line 2))
+  Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+Collecting annotated-types>=0.6.0 (from pydantic==2.12.5->-r requirements.txt (line 4))
+  Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+Collecting pydantic-core==2.41.5 (from pydantic==2.12.5->-r requirements.txt (line 4))
+  Downloading pydantic_core-2.41.5-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (7.3 kB)
+Collecting Mako (from alembic==1.20.1->-r requirements.txt (line 5))
+  Downloading mako-1.4.3-py3-none-any.whl.metadata (2.9 kB)
+Collecting click>=7.0 (from uvicorn==0.54.0->-r requirements.txt (line 6))
+  Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+Collecting h11>=0.8 (from uvicorn==0.54.0->-r requirements.txt (line 6))
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting iniconfig>=2 (from pytest==9.2.0->-r requirements.txt (line 10))
+  Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+Collecting packaging>=24 (from pytest==9.2.0->-r requirements.txt (line 10))
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting pluggy<2,>=1.6 (from pytest==9.2.0->-r requirements.txt (line 10))
+  Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+Collecting pygments>=2.15 (from pytest==9.2.0->-r requirements.txt (line 10))
+  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+Collecting httpcore2==2.16.2 (from httpx2==2.16.2->-r requirements.txt (line 11))
+  Downloading httpcore2-2.16.2-py3-none-any.whl.metadata (28 kB)
+Collecting idna>=3.18 (from httpx2==2.16.2->-r requirements.txt (line 11))
+  Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+Collecting truststore>=0.10 (from httpx2==2.16.2->-r requirements.txt (line 11))
+  Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+Collecting psycopg-binary==3.3.9 (from psycopg[binary]==3.3.9->-r requirements.txt (line 8))
+  Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.7 kB)
+Collecting MarkupSafe>=2.0 (from Mako->alembic==1.20.1->-r requirements.txt (line 5))
+  Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+Downloading fastapi-0.165.0-py3-none-any.whl (159 kB)
+Downloading sqlalchemy-2.1.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.7/4.7 MB 82.6 MB/s  0:00:00
+Downloading pydantic-2.12.5-py3-none-any.whl (463 kB)
+Downloading alembic-1.20.1-py3-none-any.whl (270 kB)
+Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+Downloading httpx2-2.16.2-py3-none-any.whl (97 kB)
+Downloading httpcore2-2.16.2-py3-none-any.whl (85 kB)
+Downloading psycopg_binary-3.3.9-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 138.7 MB/s  0:00:00
+Downloading pydantic_core-2.41.5-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 134.7 MB/s  0:00:00
+Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+Downloading click-8.5.1-py3-none-any.whl (126 kB)
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading idna-3.20-py3-none-any.whl (69 kB)
+Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 127.3 MB/s  0:00:00
+Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Downloading mako-1.4.3-py3-none-any.whl (80 kB)
+Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+Installing collected packages: typing-extensions, truststore, pygments, psycopg-binary, pluggy, packaging, MarkupSafe, iniconfig, idna, h11, click, annotated-types, annotated-doc, uvicorn, typing-inspection, sqlalchemy, pytest, pydantic-core, psycopg, opentelemetry-api, Mako, httpcore2, anyio, starlette, pydantic, httpx2, alembic, fastapi
+
+Successfully installed Mako-1.4.3 MarkupSafe-3.0.4 alembic-1.20.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 click-8.5.1 fastapi-0.165.0 h11-0.16.0 httpcore2-2.16.2 httpx2-2.16.2 idna-3.20 iniconfig-2.3.1 opentelemetry-api-1.45.2 packaging-26.4 pluggy-1.7.0 psycopg-3.3.9 psycopg-binary-3.3.9 pydantic-2.12.5 pydantic-core-2.41.5 pygments-2.21.0 pytest-9.2.0 sqlalchemy-2.1.9 starlette-1.10.0 truststore-0.10.5 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.54.0
+python: 3.12.16 Linux-7.0.0-1020-azure-x86_64-with-glibc2.43
+fastapi: 0.165.0
+sqlalchemy: 2.1.9
+alembic: 1.20.1
+psycopg: 3.3.9
+alembic==1.20.1
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.165.0
+h11==0.16.0
+httpcore2==2.16.2
+httpx2==2.16.2
+idna==3.20
+iniconfig==2.3.1
+Mako==1.4.3
+MarkupSafe==3.0.4
+opentelemetry-api==1.45.2
+packaging==26.4
+pluggy==1.7.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
+pydantic==2.12.5
+pydantic_core==2.41.5
+Pygments==2.21.0
+pytest==9.2.0
+SQLAlchemy==2.1.9
+starlette==1.10.0
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.54.0
+##[group]Run set -euo pipefail
+set -euo pipefail
+{
+  echo '$ alembic -x url="$TEST_DATABASE_URL" upgrade head'
+  alembic -x url="$TEST_DATABASE_URL" upgrade head
+  echo "exit=$?"
+  echo '$ alembic -x url="$TEST_DATABASE_URL" current'
+  alembic -x url="$TEST_DATABASE_URL" current
+  echo "exit=$?"
+} 2>&1 | tee deliver/postgres-alembic-upgrade.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+$ alembic -x url="$TEST_DATABASE_URL" upgrade head
+exit=0
+$ alembic -x url="$TEST_DATABASE_URL" current
+0001_confirm (head)
+exit=0
+##[group]Run set -euo pipefail
+set -euo pipefail
+{
+  echo '$ psql -c "select version_num from alembic_version"'
+  psql -c "select version_num from alembic_version"
+  echo '$ psql -c "\dt doc_*"'
+  psql -c "select table_name from information_schema.tables where table_schema = 'public' and table_name like 'doc\_%' order by 1"
+  echo '-- the payload columns are really JSONB, not JSON'
+  psql -c "select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' and column_name = 'payload' order by 1"
+  echo '-- the snapshot can only be written once per contract'
+  psql -c "select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'doc_contract_snapshot'::regclass and contype in ('u','p')"
+  echo '-- every business table carries the platform common columns'
+  psql -c "select table_name, count(*) filter (where column_name in ('id','org_id','site_id','created_at','created_by','updated_at','deleted_at')) as common_columns from information_schema.columns where table_schema = 'public' and table_name like 'doc\_%' group by 1 order by 1"
+} 2>&1 | tee deliver/postgres-schema-after-upgrade.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+$ psql -c "select version_num from alembic_version"
+ version_num  
+--------------
+ 0001_confirm
+(1 row)
+
+$ psql -c "\dt doc_*"
+       table_name       
+------------------------
+ doc_contract
+ doc_contract_field
+ doc_contract_problem
+ doc_contract_snapshot
+ doc_membership_record
+ doc_outbox
+ doc_transaction_record
+(7 rows)
+
+-- the payload columns are really JSONB, not JSON
+      table_name       | column_name | data_type 
+-----------------------+-------------+-----------
+ doc_contract_snapshot | payload     | jsonb
+ doc_outbox            | payload     | jsonb
+(2 rows)
+
+-- the snapshot can only be written once per contract
+                conname                | pg_get_constraintdef 
+---------------------------------------+----------------------
+ doc_contract_snapshot_pkey            | PRIMARY KEY (id)
+ doc_contract_snapshot_contract_id_key | UNIQUE (contract_id)
+(2 rows)
+
+-- every business table carries the platform common columns
+       table_name       | common_columns 
+------------------------+----------------
+ doc_contract           |              7
+ doc_contract_field     |              7
+ doc_contract_problem   |              7
+ doc_contract_snapshot  |              7
+ doc_membership_record  |              7
+ doc_outbox             |              7
+ doc_transaction_record |              7
+(7 rows)
+
+##[group]Run set -euo pipefail
+set -euo pipefail
+{
+  echo '$ alembic -x url="$TEST_DATABASE_URL" downgrade -1'
+  alembic -x url="$TEST_DATABASE_URL" downgrade -1
+  echo "exit=$?"
+  echo '$ alembic -x url="$TEST_DATABASE_URL" current  (empty: the database is at no revision)'
+  alembic -x url="$TEST_DATABASE_URL" current
+  echo "exit=$?"
+  echo '$ alembic -x url="$TEST_DATABASE_URL" history'
+  alembic -x url="$TEST_DATABASE_URL" history
+  echo "exit=$?"
+} 2>&1 | tee deliver/postgres-alembic-downgrade.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+$ alembic -x url="$TEST_DATABASE_URL" downgrade -1
+exit=0
+$ alembic -x url="$TEST_DATABASE_URL" current  (empty: the database is at no revision)
+exit=0
+$ alembic -x url="$TEST_DATABASE_URL" history
+<base> -> 0001_confirm (head), contract confirmation: snapshot table, outbox table and their neighbours
+exit=0
+##[group]Run set -euo pipefail
+set -euo pipefail
+{
+  echo '$ psql -c "select version_num from alembic_version"'
+  psql -c "select version_num from alembic_version"
+  echo '$ psql -c "select table_name from information_schema.tables where table_name like doc\_%"'
+  psql -c "select table_name from information_schema.tables where table_schema = 'public' and table_name like 'doc\_%'"
+  remaining=$(psql -tAc "select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'doc\_%'")
+  stamped=$(psql -tAc "select count(*) from alembic_version")
+  echo "doc_* tables left after downgrade: $remaining"
+  echo "alembic_version rows after downgrade: $stamped"
+  echo '-- a JSONB payload column survived the downgrade only if this is 0'
+  psql -tAc "select count(*) from information_schema.columns where table_schema = 'public' and column_name = 'payload'"
+  test "$remaining" = "0"
+  test "$stamped" = "0"
+} 2>&1 | tee deliver/postgres-schema-after-downgrade.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+$ psql -c "select version_num from alembic_version"
+ version_num 
+-------------
+(0 rows)
+
+$ psql -c "select table_name from information_schema.tables where table_name like doc\_%"
+ table_name 
+------------
+(0 rows)
+
+doc_* tables left after downgrade: 0
+alembic_version rows after downgrade: 0
+-- a JSONB payload column survived the downgrade only if this is 0
+0
+##[group]Run set -euo pipefail
+set -euo pipefail
+{
+  echo '$ alembic -x url="$TEST_DATABASE_URL" upgrade head'
+  alembic -x url="$TEST_DATABASE_URL" upgrade head
+  echo "exit=$?"
+  echo '$ alembic -x url="$TEST_DATABASE_URL" current'
+  alembic -x url="$TEST_DATABASE_URL" current
+  echo "exit=$?"
+  echo '$ psql -c "select version_num from alembic_version"'
+  psql -c "select version_num from alembic_version"
+} 2>&1 | tee deliver/postgres-alembic-upgrade2.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+$ alembic -x url="$TEST_DATABASE_URL" upgrade head
+exit=0
+$ alembic -x url="$TEST_DATABASE_URL" current
+0001_confirm (head)
+exit=0
+$ psql -c "select version_num from alembic_version"
+ version_num  
+--------------
+ 0001_confirm
+(1 row)
+
+##[group]Run set -euo pipefail
+set -euo pipefail
+TEST_DATABASE_URL="$TEST_DATABASE_URL" python -m pytest -v -o addopts= 2>&1 | tee deliver/postgres-pytest.log
+echo '### pytest on PostgreSQL 16' >> "$GITHUB_STEP_SUMMARY"
+echo '```' >> "$GITHUB_STEP_SUMMARY"
+tail -1 deliver/postgres-pytest.log >> "$GITHUB_STEP_SUMMARY"
+echo '```' >> "$GITHUB_STEP_SUMMARY"
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 43 items
+
+tests/test_confirm.py::test_unresolved_flagged_field_blocks_confirm_with_its_name PASSED [  2%]
+tests/test_confirm.py::test_confirmed_or_edited_flagged_field_unblocks PASSED [  4%]
+tests/test_confirm.py::test_block_level_problem_blocks_confirm PASSED    [  6%]
+tests/test_confirm.py::test_warning_level_problem_does_not_block PASSED  [  9%]
+tests/test_confirm.py::test_unmatched_credit_code_blocks_until_the_company_is_chosen PASSED [ 11%]
+tests/test_confirm.py::test_unique_match_still_needs_the_reviewer_to_assign_the_company PASSED [ 13%]
+tests/test_confirm.py::test_several_unmet_conditions_are_all_listed PASSED [ 16%]
+tests/test_confirm.py::test_confirm_writes_snapshot_status_and_outbox_together PASSED [ 18%]
+tests/test_confirm.py::test_a_failure_before_commit_leaves_nothing_behind PASSED [ 20%]
+tests/test_confirm.py::test_confirm_without_the_permission_is_403 PASSED [ 23%]
+tests/test_confirm.py::test_last_field_editor_cannot_confirm_when_second_review_required PASSED [ 25%]
+tests/test_confirm.py::test_same_editor_may_confirm_when_second_review_is_off PASSED [ 27%]
+tests/test_confirm.py::test_confirm_twice_returns_the_same_snapshot_and_one_event PASSED [ 30%]
+tests/test_confirm.py::test_unknown_contract_is_404 PASSED               [ 32%]
+tests/test_confirm.py::test_multiple_credit_code_hits_are_reported_as_multiple PASSED [ 34%]
+tests/test_confirm.py::test_a_concurrent_confirm_returns_the_snapshot_that_won PASSED [ 37%]
+tests/test_confirm.py::test_a_database_failure_on_the_http_path_leaves_nothing_behind PASSED [ 39%]
+tests/test_confirm.py::test_second_reviewer_flag_comes_from_the_environment PASSED [ 41%]
+tests/test_gateway.py::test_without_a_secret_and_without_the_escape_hatch_the_service_fails_closed PASSED [ 44%]
+tests/test_gateway.py::test_unsigned_actor_headers_are_refused_when_a_secret_is_set PASSED [ 46%]
+tests/test_gateway.py::test_a_correctly_signed_request_is_accepted PASSED [ 48%]
+tests/test_gateway.py::test_a_stale_timestamp_is_refused PASSED          [ 51%]
+tests/test_gateway.py::test_a_tampered_permission_list_breaks_the_signature PASSED [ 53%]
+tests/test_gateway.py::test_the_preview_is_covered_by_the_same_signature PASSED [ 55%]
+tests/test_guards.py::test_a_confirmed_contract_cannot_be_rejected PASSED [ 58%]
+tests/test_guards.py::test_the_preview_writes_nothing PASSED             [ 60%]
+tests/test_migration.py::test_migration_creates_the_snapshot_and_outbox_tables PASSED [ 62%]
+tests/test_migration.py::test_every_business_table_has_the_common_columns PASSED [ 65%]
+tests/test_migration.py::test_postgres_render_uses_jsonb_for_both_payloads PASSED [ 67%]
+tests/test_postgres.py::test_the_migrated_payload_columns_are_jsonb PASSED [ 69%]
+tests/test_postgres.py::test_the_schema_was_built_by_the_alembic_migration PASSED [ 72%]
+tests/test_postgres.py::test_the_server_is_postgresql_16 PASSED          [ 74%]
+tests/test_postgres.py::test_a_snapshot_payload_is_readable_by_prompt_version_and_confidence PASSED [ 76%]
+tests/test_postgres.py::test_two_sessions_confirming_at_once_are_serialised_by_the_row_lock PASSED [ 79%]
+tests/test_postgres.py::test_a_failure_after_the_snapshot_leaves_nothing_behind PASSED [ 81%]
+tests/test_preview.py::test_preview_shows_a_create_with_before_and_after PASSED [ 83%]
+tests/test_preview.py::test_preview_reports_an_unknown_credit_code PASSED [ 86%]
+tests/test_preview.py::test_preview_after_confirm_shows_the_written_records PASSED [ 88%]
+tests/test_preview.py::test_preview_of_a_missing_contract_is_404 PASSED  [ 90%]
+tests/test_reject.py::test_reject_requires_a_reason PASSED               [ 93%]
+tests/test_reject.py::test_reject_sets_status_and_writes_nothing_else PASSED [ 95%]
+tests/test_reject.py::test_a_rejected_contract_cannot_be_confirmed PASSED [ 97%]
+tests/test_reject.py::test_reject_needs_the_permission PASSED            [100%]
+
+=============================== warnings summary ===============================
+tests/test_confirm.py::test_unresolved_flagged_field_blocks_confirm_with_its_name
+  /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 2.47s =========================
+##[group]Run set -euo pipefail
+set -euo pipefail
+TEST_DATABASE_URL="$TEST_DATABASE_URL" sh scripts/verify_postgres.sh 2>&1 | tee deliver/postgres-verify-script.log
+shell: /usr/bin/bash -e {0}
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+== alembic upgrade head
+exit=0
+== alembic downgrade -1
+exit=0
+== alembic upgrade head (second time)
+exit=0
+== pytest
+exit=0
+
+logs:
+deliver/postgres-alembic-downgrade-20261129T033429Z.log
+deliver/postgres-alembic-upgrade-20261129T033429Z.log
+deliver/postgres-alembic-upgrade2-20261129T033429Z.log
+deliver/postgres-pytest-20261129T033429Z.log
+deliver/postgres-server-20261129T033429Z.log
+
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 2.29s =========================
+##[group]Run actions/upload-artifact@v4
+with:
+  name: postgres-16-logs
+  path: deliver/*.log
+  if-no-files-found: warn
+  retention-days: 90
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+env:
+  TEST_DATABASE_URL: ***127.0.0.1:5432/doc
+  PGPASSWORD: doc
+  PGHOST: 127.0.0.1
+  PGUSER: doc
+  PGDATABASE: doc
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+##[endgroup]
+(node:3022) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+With the provided path, there will be 19 files uploaded
+Artifact name is valid!
+Root directory input is valid!
+Beginning upload of artifact content to blob storage
+(node:3022) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+Uploaded bytes 11170
+Finished uploading artifact content to blob storage!
+SHA256 digest of uploaded artifact zip is acfd5236bcb62baf9bb0b023c05758b632765ce65235b692a859c1ea565c3240
+Finalizing artifact upload
+Artifact postgres-16-logs.zip successfully finalized. Artifact ID 15293562999
+Artifact postgres-16-logs has been successfully uploaded! Final size is 11170 bytes. Artifact ID is 15293562999
+Artifact download URL: https://github.com/c3l3st3maple7-netizen/clawhunt-1949-contract-confirm-outbox/actions/runs/46220938157/artifacts/15293562999
+Post job cleanup.
+(node:3034) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Post job cleanup.
+[command]/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/48b4a111-e811-4453-87c9-e04f21ee4454' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Print service container logs: 4ef3a201bb7a4c67a61b19cbe4e64b07_pgvectorpgvectorpg16_5be9a7
+##[command]/usr/bin/docker logs --details f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+ initdb: warning: enabling "trust" authentication for local connections
+ The files belonging to this database system will be owned by user "postgres".
+ This user must also own the server process.
+ 
+ The database cluster will be initialized with locale "en_US.utf8".
+ The default database encoding has accordingly been set to "UTF8".
+ The default text search configuration will be set to "english".
+ 
+ Data page checksums are disabled.
+ 
+ fixing permissions on existing directory /var/lib/postgresql/data ... ok
+ creating subdirectories ... ok
+ selecting dynamic shared memory implementation ... posix
+ selecting default max_connections ... 100
+ selecting default shared_buffers ... 128MB
+ selecting default time zone ... Etc/UTC
+ creating configuration files ... ok
+ running bootstrap script ... ok
+ performing post-bootstrap initialization ... ok
+ syncing data to disk ... ok
+ 
+ 
+ Success. You can now start the database server using:
+ 
+     pg_ctl -D /var/lib/postgresql/data -l logfile start
+ 
+ waiting for server to start....2026-11-29 03:34:09.138 UTC [48] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+ 2026-11-29 03:34:09.139 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+ 2026-11-29 03:34:09.141 UTC [51] LOG:  database system was shut down at 2026-11-29 03:34:08 UTC
+ 2026-11-29 03:34:09.145 UTC [48] LOG:  database system is ready to accept connections
+  done
+ server started
+ CREATE DATABASE
+ 
+ 
+ /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+ 
+ waiting for server to shut down...2026-11-29 03:34:09.318 UTC [48] LOG:  received fast shutdown request
+ .2026-11-29 03:34:09.318 UTC [48] LOG:  aborting any active transactions
+ 2026-11-29 03:34:09.320 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+ 2026-11-29 03:34:09.320 UTC [49] LOG:  shutting down
+ 2026-11-29 03:34:09.320 UTC [49] LOG:  checkpoint starting: shutdown immediate
+ 2026-11-29 03:34:09.401 UTC [49] LOG:  checkpoint complete: wrote 931 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.074 s, sync=0.007 s, total=0.082 s; sync files=301, longest=0.006 s, average=0.001 s; distance=4328 kB, estimate=4328 kB; lsn=0/1935FD8, redo lsn=0/1935FD8
+ 2026-11-29 03:34:09.409 UTC [48] LOG:  database system is shut down
+  done
+ server stopped
+ 
+ PostgreSQL init process complete; ready for start up.
+ 
+ initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+ 2026-11-29 03:34:09.437 UTC [1] LOG:  starting PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+ 2026-11-29 03:34:09.438 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+ 2026-11-29 03:34:09.438 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+ 2026-11-29 03:34:09.438 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+ 2026-11-29 03:34:09.441 UTC [64] LOG:  database system was shut down at 2026-11-29 03:34:09 UTC
+ 2026-11-29 03:34:09.445 UTC [1] LOG:  database system is ready to accept connections
+ 2026-11-29 03:34:27.624 UTC [117] ERROR:  duplicate key value violates unique constraint "doc_contract_snapshot_contract_id_key"
+ 2026-11-29 03:34:27.624 UTC [117] DETAIL:  Key (contract_id)=(44251b37-0bb4-4061-b8e3-fe65fba9606f) already exists.
+ 2026-11-29 03:34:27.624 UTC [117] STATEMENT:  INSERT INTO doc_contract_snapshot (contract_id, payload, prompt_version, id, org_id, site_id, created_at, created_by, updated_at, deleted_at) VALUES ($1::VARCHAR, $2::JSONB, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::TIMESTAMP WITH TIME ZONE, $8::VARCHAR, $9::TIMESTAMP WITH TIME ZONE, $10::TIMESTAMP WITH TIME ZONE)
+ 2026-11-29 03:34:27.655 UTC [117] ERROR:  outbox unavailable
+ 2026-11-29 03:34:27.655 UTC [117] CONTEXT:  PL/pgSQL function doc_fail_outbox() line 1 at RAISE
+ 2026-11-29 03:34:27.655 UTC [117] STATEMENT:  INSERT INTO doc_outbox (event_type, aggregate_id, payload, published_at, id, org_id, site_id, created_at, created_by, updated_at, deleted_at) VALUES ($1::VARCHAR, $2::VARCHAR, $3::JSONB, $4::TIMESTAMP WITH TIME ZONE, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::TIMESTAMP WITH TIME ZONE, $9::VARCHAR, $10::TIMESTAMP WITH TIME ZONE, $11::TIMESTAMP WITH TIME ZONE)
+ 2026-11-29 03:34:33.803 UTC [136] ERROR:  duplicate key value violates unique constraint "doc_contract_snapshot_contract_id_key"
+ 2026-11-29 03:34:33.803 UTC [136] DETAIL:  Key (contract_id)=(26e40ea2-9649-41ae-9780-8e99542e2e40) already exists.
+ 2026-11-29 03:34:33.803 UTC [136] STATEMENT:  INSERT INTO doc_contract_snapshot (contract_id, payload, prompt_version, id, org_id, site_id, created_at, created_by, updated_at, deleted_at) VALUES ($1::VARCHAR, $2::JSONB, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::TIMESTAMP WITH TIME ZONE, $8::VARCHAR, $9::TIMESTAMP WITH TIME ZONE, $10::TIMESTAMP WITH TIME ZONE)
+ 2026-11-29 03:34:33.833 UTC [136] ERROR:  outbox unavailable
+ 2026-11-29 03:34:33.833 UTC [136] CONTEXT:  PL/pgSQL function doc_fail_outbox() line 1 at RAISE
+ 2026-11-29 03:34:33.833 UTC [136] STATEMENT:  INSERT INTO doc_outbox (event_type, aggregate_id, payload, published_at, id, org_id, site_id, created_at, created_by, updated_at, deleted_at) VALUES ($1::VARCHAR, $2::VARCHAR, $3::JSONB, $4::TIMESTAMP WITH TIME ZONE, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::TIMESTAMP WITH TIME ZONE, $9::VARCHAR, $10::TIMESTAMP WITH TIME ZONE, $11::TIMESTAMP WITH TIME ZONE)
+Stop and remove container: 4ef3a201bb7a4c67a61b19cbe4e64b07_pgvectorpgvectorpg16_5be9a7
+##[command]/usr/bin/docker rm --force f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+f61df989dd2aa1aebf289902dd19ff5505d07d7e2eb550c4bf57523b760d46df
+Remove container network: github_network_afab1d7dc8f440538ade301bc978ba7a
+##[command]/usr/bin/docker network rm github_network_afab1d7dc8f440538ade301bc978ba7a
+github_network_afab1d7dc8f440538ade301bc978ba7a
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,19 @@
+== alembic upgrade head
+exit=0
+== alembic downgrade -1
+exit=0
+== alembic upgrade head (second time)
+exit=0
+== pytest
+exit=0
+
+logs:
+deliver/postgres-alembic-downgrade-20261129T033429Z.log
+deliver/postgres-alembic-upgrade-20261129T033429Z.log
+deliver/postgres-alembic-upgrade2-20261129T033429Z.log
+deliver/postgres-pytest-20261129T033429Z.log
+deliver/postgres-server-20261129T033429Z.log
+
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 2.29s =========================

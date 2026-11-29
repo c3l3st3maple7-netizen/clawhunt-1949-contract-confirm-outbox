@@ -10,9 +10,10 @@ name, no real person or company appears anywhere in the repository.
 ## Stack
 
 Python 3.11+ (tested on 3.12.16) · FastAPI 0.165 · SQLAlchemy 2.1 · Alembic 1.20 · Pydantic 2.12 ·
-PostgreSQL 16 in deployment (JSONB for the snapshot and the outbox payload), SQLite for the test run
-(same JSON payloads, `JSON` instead of `JSONB`). No third-party SDK sends data anywhere; the app makes
-no outbound call at all.
+PostgreSQL 16 in deployment (JSONB for the snapshot and the outbox payload). The suite runs on SQLite by
+default and, with `TEST_DATABASE_URL` set, on PostgreSQL 16 — the run recorded under `deliver/postgres-*.log`
+is a real PostgreSQL 16.16 server (see “Running the suite on PostgreSQL 16”). No third-party SDK sends data
+anywhere; the app makes no outbound call at all.
 
 ## Endpoints
 
@@ -66,31 +67,56 @@ reviewers pressing confirm at the same moment are serialised before either write
 
 ## Running the suite on PostgreSQL 16
 
-The deployment database is PostgreSQL 16. The suite runs on SQLite by default so a reviewer needs
-nothing installed; point `TEST_DATABASE_URL` at a PostgreSQL 16 database to run the *same* suite on the
-database the order names, including the checks that only exist there:
+The deployment stack is PostgreSQL 16 (pgvector), and the suite runs the *same* tests against it. The
+repository carries the raw output of an actual run on GitHub Actions, on the `pgvector/pgvector:pg16`
+service container (PostgreSQL 16.16, pgvector 0.8.7):
+
+| what | where |
+| --- | --- |
+| the run | <https://github.com/c3l3st3maple7-netizen/clawhunt-1949-contract-confirm-outbox/actions/runs/46220938157> — commit `50692d189141a2c96200052d715be66ab25ca594`, 12 steps, all green |
+| `psql` server version + `create extension vector` | `deliver/postgres-server.log` (PostgreSQL 16.16, `server_version_num` 160016, pgvector 0.8.7) |
+| `alembic upgrade head` | `deliver/postgres-alembic-upgrade.log` — `0001_confirm (head)`; the objects it created: `deliver/postgres-schema-after-upgrade.log` (7 `doc_*` tables, both `payload` columns `jsonb`, `doc_contract_snapshot_contract_id_key UNIQUE (contract_id)`, all 7 platform columns on every table) |
+| `alembic downgrade -1` | `deliver/postgres-alembic-downgrade.log` — exit 0, `alembic current` empty; `deliver/postgres-schema-after-downgrade.log` — 0 `doc_*` tables, 0 `payload` columns, 0 `alembic_version` rows |
+| `alembic upgrade head` again | `deliver/postgres-alembic-upgrade2.log` — `0001_confirm (head)` |
+| the whole suite on that database | `deliver/postgres-pytest.log` — **43 passed, 0 skipped, 0 failed** in 2.47 s |
+| `scripts/verify_postgres.sh` (the one command below) | `deliver/postgres-verify-script.log` — upgrade / downgrade / upgrade / pytest, every `exit=0`, then `43 passed` |
+| the runner's console, step by step | `deliver/postgres-actions-console.log`; the same files are uploaded as the `postgres-16-logs` artifact of that run |
+
+The workflow is `.github/workflows/postgres-verify.yml`: it starts the PostgreSQL 16 service container,
+runs the migration up, down and up again with a `psql` dump of the schema after each phase, then the
+whole suite, then `scripts/verify_postgres.sh`, and keeps every command's output. Re-run it from the
+Actions tab (Run workflow) or with `gh workflow run postgres-verify.yml`.
+
+To do the same against any PostgreSQL 16 server:
 
 ```bash
 pip install -r requirements.txt
-TEST_DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/dbname sh scripts/verify_postgres.sh
+TEST_DATABASE_URL=postgresql+psycopg://user:pass@host:5432/dbname sh scripts/verify_postgres.sh
 ```
 
 The script runs `alembic upgrade head`, `alembic downgrade -1`, `alembic upgrade head` and then the whole
 suite against that database, writing the raw output of every command to `deliver/postgres-*.log`. With
-`TEST_DATABASE_URL` set, `conftest.py` migrates with Alembic and truncates the tables between tests instead
-of creating a SQLite file.
+`TEST_DATABASE_URL` set, `conftest.py` takes the schema from Alembic only (`configure(..., create_schema=False)`,
+so a table the migration does not create fails the run instead of being papered over by `create_all`) and
+truncates the seven tables between tests instead of using a SQLite file.
 
-`tests/test_postgres.py` holds the five checks that need a real server and skip without one:
+`tests/test_postgres.py` holds the six checks that need a real server and skip without one:
 
 1. `show server_version` starts with `16.`;
-2. `doc_contract_snapshot.payload` and `doc_outbox_event.payload` are `jsonb` in `information_schema`;
-3. a snapshot payload is read back with the JSONB operators by `prompt_version` and by a field's
-   confidence;
-4. two sessions confirming the same contract at once are serialised by the `FOR UPDATE` row lock and
-   both receive the same snapshot, with exactly one outbox event;
-5. a failure after the writes leaves no snapshot, no status change, no outbox event and no derived record.
+2. the schema was built by the migration: `alembic_version` is `0001_confirm` and exactly the seven
+   `doc_*` tables exist;
+3. `doc_contract_snapshot.payload` and `doc_outbox.payload` are `jsonb` in `information_schema`;
+4. a snapshot written through the real confirm route is read back with the JSONB operators — by
+   `prompt_version` and by a field's `confidence` — and `jsonb_typeof` of the payload and of its `fields`
+   object is `object`;
+5. two sessions confirming the same contract at once are serialised by the `FOR UPDATE` row lock, both
+   receive the same snapshot and exactly one outbox event exists;
+6. a failure after the writes leaves no snapshot, no status change, no outbox event and no derived record.
 
-Without `TEST_DATABASE_URL` the run is `32 passed, 5 skipped` — the skips are precisely these five.
+On PostgreSQL the AC2 trigger test uses a `plpgsql` trigger that raises on `doc_outbox` (SQLite uses
+`RAISE(ABORT)`), so the atomicity of the production path is exercised on both databases.
+
+Without `TEST_DATABASE_URL` the run is `37 passed, 6 skipped` — the skips are precisely these six.
 
 ## Layout
 
@@ -104,8 +130,11 @@ app/db.py         engine and session factory (DOC_DATABASE_URL)
 migrations/       Alembic 0001_confirm (snapshot, outbox and their neighbours; JSONB on PostgreSQL)
 docs/openapi.json the exported description of the three routes
 scripts/          export_openapi.py, acceptance_demo.py, deliver.sh
-tests/            37 pytest tests (+5 PostgreSQL checks that skip without TEST_DATABASE_URL)
-deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi.log
+tests/            43 pytest tests (37 SQLite + 6 PostgreSQL checks that skip without TEST_DATABASE_URL)
+deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi.log (SQLite), and the
+                  postgres-*.log files of the PostgreSQL 16 run (server, migration up/down/up, schema
+                  dumps, pytest, verify script, runner console)
+.github/          .github/workflows/postgres-verify.yml — the PostgreSQL 16 verification run
 ```
 
 ## Run and test
@@ -114,7 +143,7 @@ deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 
-python -m pytest -q              # 37 passed
+python -m pytest -q              # 37 passed (the same suite on PostgreSQL 16: 43 passed)
 alembic upgrade head             # the doc_* tables (DOC_DATABASE_URL, else ./doc.db)
 uvicorn app.main:app --port 8080 # http://127.0.0.1:8080/docs
 # behind the gateway: DOC_GATEWAY_SECRET=... uvicorn app.main:app
@@ -141,7 +170,7 @@ no network and no CRM.
 | # | criterion | test | raw evidence |
 | --- | --- | --- | --- |
 | 1 | an unprocessed flagged field makes confirm return 422 listing it | `test_unresolved_flagged_field_blocks_confirm_with_its_name` (422, `confirm_blocked`, `flagged_fields_unresolved` with `fields: ["amount_cents"]`); `test_confirmed_or_edited_flagged_field_unblocks`; `test_block_level_problem_blocks_confirm`; `test_warning_level_problem_does_not_block`; `test_several_unmet_conditions_are_all_listed` | `deliver/pytest.log`, `deliver/acceptance.log` AC1 |
-| 2 | snapshot, status change and outbox event land in one transaction; a mid-way exception leaves none of them | `test_confirm_writes_snapshot_status_and_outbox_together`; `test_a_failure_before_commit_leaves_nothing_behind` (raises through the fault hook after every row was flushed; contract still `review_pending`, no snapshot, event, membership or transaction row); `test_a_database_failure_on_the_http_path_leaves_nothing_behind` (a SQLite trigger aborts the outbox INSERT on the real route: HTTP 500 and none of the rows persist) | `deliver/acceptance.log` AC2a / AC2b / AC2c |
+| 2 | snapshot, status change and outbox event land in one transaction; a mid-way exception leaves none of them | `test_confirm_writes_snapshot_status_and_outbox_together`; `test_a_failure_before_commit_leaves_nothing_behind` (raises through the fault hook after every row was flushed; contract still `review_pending`, no snapshot, event, membership or transaction row); `test_a_database_failure_on_the_http_path_leaves_nothing_behind` (a database trigger aborts the outbox INSERT on the real route — `plpgsql` on PostgreSQL, `RAISE(ABORT)` on SQLite: HTTP 500 and none of the rows persist) | `deliver/acceptance.log` AC2a / AC2b / AC2c; `deliver/postgres-pytest.log` lines for both rollback tests and the concurrency test |
 | 3 | a repeated confirm returns the same snapshot_id | `test_confirm_twice_returns_the_same_snapshot_and_one_event` (equal ids, `replayed: true`, one snapshot row, one event); `test_a_concurrent_confirm_returns_the_snapshot_that_won` | `deliver/acceptance.log` AC3 |
 | 4 | with dual review on, the last field editor gets 403 | `test_last_field_editor_cannot_confirm_when_second_review_required` (403 `second_reviewer_required`, then 200 for a different reviewer); `test_same_editor_may_confirm_when_second_review_is_off`; `test_second_reviewer_flag_comes_from_the_environment` | `deliver/acceptance.log` AC4 |
 

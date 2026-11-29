@@ -1,0 +1,5 @@
+$ alembic -x url="$TEST_DATABASE_URL" upgrade head
+exit=0
+$ alembic -x url="$TEST_DATABASE_URL" current
+0001_confirm (head)
+exit=0

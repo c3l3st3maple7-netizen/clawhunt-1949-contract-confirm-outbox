@@ -1,0 +1,60 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/clawhunt-1949-contract-confirm-outbox/clawhunt-1949-contract-confirm-outbox
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 43 items
+
+tests/test_confirm.py::test_unresolved_flagged_field_blocks_confirm_with_its_name PASSED [  2%]
+tests/test_confirm.py::test_confirmed_or_edited_flagged_field_unblocks PASSED [  4%]
+tests/test_confirm.py::test_block_level_problem_blocks_confirm PASSED    [  6%]
+tests/test_confirm.py::test_warning_level_problem_does_not_block PASSED  [  9%]
+tests/test_confirm.py::test_unmatched_credit_code_blocks_until_the_company_is_chosen PASSED [ 11%]
+tests/test_confirm.py::test_unique_match_still_needs_the_reviewer_to_assign_the_company PASSED [ 13%]
+tests/test_confirm.py::test_several_unmet_conditions_are_all_listed PASSED [ 16%]
+tests/test_confirm.py::test_confirm_writes_snapshot_status_and_outbox_together PASSED [ 18%]
+tests/test_confirm.py::test_a_failure_before_commit_leaves_nothing_behind PASSED [ 20%]
+tests/test_confirm.py::test_confirm_without_the_permission_is_403 PASSED [ 23%]
+tests/test_confirm.py::test_last_field_editor_cannot_confirm_when_second_review_required PASSED [ 25%]
+tests/test_confirm.py::test_same_editor_may_confirm_when_second_review_is_off PASSED [ 27%]
+tests/test_confirm.py::test_confirm_twice_returns_the_same_snapshot_and_one_event PASSED [ 30%]
+tests/test_confirm.py::test_unknown_contract_is_404 PASSED               [ 32%]
+tests/test_confirm.py::test_multiple_credit_code_hits_are_reported_as_multiple PASSED [ 34%]
+tests/test_confirm.py::test_a_concurrent_confirm_returns_the_snapshot_that_won PASSED [ 37%]
+tests/test_confirm.py::test_a_database_failure_on_the_http_path_leaves_nothing_behind PASSED [ 39%]
+tests/test_confirm.py::test_second_reviewer_flag_comes_from_the_environment PASSED [ 41%]
+tests/test_gateway.py::test_without_a_secret_and_without_the_escape_hatch_the_service_fails_closed PASSED [ 44%]
+tests/test_gateway.py::test_unsigned_actor_headers_are_refused_when_a_secret_is_set PASSED [ 46%]
+tests/test_gateway.py::test_a_correctly_signed_request_is_accepted PASSED [ 48%]
+tests/test_gateway.py::test_a_stale_timestamp_is_refused PASSED          [ 51%]
+tests/test_gateway.py::test_a_tampered_permission_list_breaks_the_signature PASSED [ 53%]
+tests/test_gateway.py::test_the_preview_is_covered_by_the_same_signature PASSED [ 55%]
+tests/test_guards.py::test_a_confirmed_contract_cannot_be_rejected PASSED [ 58%]
+tests/test_guards.py::test_the_preview_writes_nothing PASSED             [ 60%]
+tests/test_migration.py::test_migration_creates_the_snapshot_and_outbox_tables PASSED [ 62%]
+tests/test_migration.py::test_every_business_table_has_the_common_columns PASSED [ 65%]
+tests/test_migration.py::test_postgres_render_uses_jsonb_for_both_payloads PASSED [ 67%]
+tests/test_postgres.py::test_the_migrated_payload_columns_are_jsonb PASSED [ 69%]
+tests/test_postgres.py::test_the_schema_was_built_by_the_alembic_migration PASSED [ 72%]
+tests/test_postgres.py::test_the_server_is_postgresql_16 PASSED          [ 74%]
+tests/test_postgres.py::test_a_snapshot_payload_is_readable_by_prompt_version_and_confidence PASSED [ 76%]
+tests/test_postgres.py::test_two_sessions_confirming_at_once_are_serialised_by_the_row_lock PASSED [ 79%]
+tests/test_postgres.py::test_a_failure_after_the_snapshot_leaves_nothing_behind PASSED [ 81%]
+tests/test_preview.py::test_preview_shows_a_create_with_before_and_after PASSED [ 83%]
+tests/test_preview.py::test_preview_reports_an_unknown_credit_code PASSED [ 86%]
+tests/test_preview.py::test_preview_after_confirm_shows_the_written_records PASSED [ 88%]
+tests/test_preview.py::test_preview_of_a_missing_contract_is_404 PASSED  [ 90%]
+tests/test_reject.py::test_reject_requires_a_reason PASSED               [ 93%]
+tests/test_reject.py::test_reject_sets_status_and_writes_nothing_else PASSED [ 95%]
+tests/test_reject.py::test_a_rejected_contract_cannot_be_confirmed PASSED [ 97%]
+tests/test_reject.py::test_reject_needs_the_permission PASSED            [100%]
+
+=============================== warnings summary ===============================
+tests/test_confirm.py::test_unresolved_flagged_field_blocks_confirm_with_its_name
+  /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 2.47s =========================
