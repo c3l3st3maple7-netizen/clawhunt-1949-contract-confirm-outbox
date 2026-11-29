@@ -1,0 +1,169 @@
+name: PostgreSQL 16 verification (S5-DOC-023)
+
+# The order's stack is PostgreSQL 16 (pgvector). This workflow runs the delivery against a real
+# PostgreSQL 16 server — the same image the deployment uses — instead of SQLite:
+#
+#   1. psql: server version and the pgvector extension
+#   2. alembic upgrade head        (builds the seven doc_* tables; raw output in deliver/)
+#   3. psql: the objects the migration created (version stamp, JSONB payload columns)
+#   4. alembic downgrade -1        (drops them again)
+#   5. psql: public schema is empty apart from alembic_version
+#   6. alembic upgrade head        (rebuilds them)
+#   7. pytest -v                   (the whole suite on PostgreSQL 16, 5 SQLite-only skips gone)
+#   8. sh scripts/verify_postgres.sh  (the one command from the README: upgrade/downgrade/upgrade/pytest)
+#
+# Every step's raw output is also written under deliver/ and uploaded as the postgres-16-logs artifact.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-16:
+    name: PostgreSQL 16 — migration up/down and the full pytest suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://doc:doc@127.0.0.1:5432/doc
+      PGPASSWORD: doc
+      PGHOST: 127.0.0.1
+      PGUSER: doc
+      PGDATABASE: doc
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: doc
+          POSTGRES_PASSWORD: doc
+          POSTGRES_DB: doc
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U doc -d doc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: PostgreSQL server version and pgvector
+        run: |
+          set -euo pipefail
+          mkdir -p deliver
+          {
+            echo "## PostgreSQL 16 service container"
+            echo '```'
+            psql -c "select version();"
+            psql -c "select current_setting('server_version_num') as server_version_num;"
+            psql -c "create extension if not exists vector;"
+            psql -c "select extname, extversion from pg_extension order by 1;"
+            echo '```'
+          } | tee deliver/postgres-server.log
+          {
+            echo "### PostgreSQL 16 service container"
+            echo
+            echo '```'
+            psql -tAc "select version();"
+            psql -tAc "select 'pgvector ' || extversion from pg_extension where extname = 'vector';"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python - <<'PY' | tee deliver/postgres-environment.log
+          import platform, sys
+          import alembic, fastapi, psycopg, sqlalchemy
+          print("python:", sys.version.split()[0], platform.platform())
+          print("fastapi:", fastapi.__version__)
+          print("sqlalchemy:", sqlalchemy.__version__)
+          print("alembic:", alembic.__version__)
+          print("psycopg:", psycopg.__version__)
+          PY
+          pip freeze | tee deliver/postgres-pip-freeze.log
+
+      - name: "alembic upgrade head"
+        run: |
+          set -euo pipefail
+          alembic -x url="$TEST_DATABASE_URL" upgrade head 2>&1 | tee deliver/postgres-alembic-upgrade.log
+
+      - name: "psql: state after upgrade head"
+        run: |
+          set -euo pipefail
+          {
+            echo '$ psql -c "select version_num from alembic_version"'
+            psql -c "select version_num from alembic_version"
+            echo '$ psql -c "\dt doc_*"'
+            psql -c "select table_name from information_schema.tables where table_schema = 'public' and table_name like 'doc\_%' order by 1"
+            echo '-- the payload columns are really JSONB, not JSON'
+            psql -c "select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' and column_name = 'payload' order by 1"
+            echo '-- the snapshot can only be written once per contract'
+            psql -c "select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'doc_contract_snapshot'::regclass and contype in ('u','p')"
+            echo '-- every business table carries the platform common columns'
+            psql -c "select table_name, count(*) filter (where column_name in ('id','org_id','site_id','created_at','created_by','updated_at','deleted_at')) as common_columns from information_schema.columns where table_schema = 'public' and table_name like 'doc\_%' group by 1 order by 1"
+          } 2>&1 | tee deliver/postgres-schema-after-upgrade.log
+
+      - name: "alembic downgrade -1"
+        run: |
+          set -euo pipefail
+          alembic -x url="$TEST_DATABASE_URL" downgrade -1 2>&1 | tee deliver/postgres-alembic-downgrade.log
+
+      - name: "psql: state after downgrade -1 (the migration's objects are gone)"
+        run: |
+          set -euo pipefail
+          {
+            echo '$ psql -c "select version_num from alembic_version"'
+            psql -c "select version_num from alembic_version"
+            echo '$ psql -c "select table_name from information_schema.tables where table_name like doc\_%"'
+            psql -c "select table_name from information_schema.tables where table_schema = 'public' and table_name like 'doc\_%'"
+            remaining=$(psql -tAc "select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'doc\_%'")
+            stamped=$(psql -tAc "select count(*) from alembic_version")
+            echo "doc_* tables left after downgrade: $remaining"
+            echo "alembic_version rows after downgrade: $stamped"
+            echo '-- a JSONB payload column survived the downgrade only if this is 0'
+            psql -tAc "select count(*) from information_schema.columns where table_schema = 'public' and column_name = 'payload'"
+            test "$remaining" = "0"
+            test "$stamped" = "0"
+          } 2>&1 | tee deliver/postgres-schema-after-downgrade.log
+
+      - name: "alembic upgrade head (again, after the downgrade)"
+        run: |
+          set -euo pipefail
+          alembic -x url="$TEST_DATABASE_URL" upgrade head 2>&1 | tee deliver/postgres-alembic-upgrade2.log
+          psql -c "select version_num from alembic_version" 2>&1 | tee -a deliver/postgres-alembic-upgrade2.log
+
+      - name: "pytest -v on PostgreSQL 16"
+        run: |
+          set -euo pipefail
+          TEST_DATABASE_URL="$TEST_DATABASE_URL" python -m pytest -v -o addopts= 2>&1 | tee deliver/postgres-pytest.log
+          echo '### pytest on PostgreSQL 16' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -1 deliver/postgres-pytest.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "scripts/verify_postgres.sh (the README's one command)"
+        run: |
+          set -euo pipefail
+          TEST_DATABASE_URL="$TEST_DATABASE_URL" sh scripts/verify_postgres.sh 2>&1 | tee deliver/postgres-verify-script.log
+
+      - name: Upload the raw logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-16-logs
+          path: deliver/*.log
+          if-no-files-found: warn
+          retention-days: 90

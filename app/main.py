@@ -48,16 +48,24 @@ class RejectRequest(BaseModel):
     )
 
 
-def configure(database_url: str = "sqlite://", directory: CompanyDirectory | None = None) -> None:
-    """Called at import time and by the tests with their own database and directory."""
+def configure(database_url: str = "sqlite://", directory: CompanyDirectory | None = None,
+              create_schema: bool = True) -> None:
+    """Called at import time and by the tests with their own database and directory.
+
+    ``create_schema=False`` is used when the schema must come from Alembic (the PostgreSQL run):
+    nothing is created here, so the migration is the only thing that can have built the tables.
+    """
     engine = make_engine(database_url)
-    create_all(engine)
+    if create_schema:
+        create_all(engine)
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     app.state.directory = directory or CompanyDirectory()
 
 
-configure(os.environ.get("DOC_DATABASE_URL", "sqlite://"))
+_DEFAULT_URL = os.environ.get("DOC_DATABASE_URL", "sqlite://")
+# A PostgreSQL deployment is migrated with Alembic; only the in-memory/SQLite default creates tables here.
+configure(_DEFAULT_URL, create_schema=not _DEFAULT_URL.startswith("postgresql"))
 
 
 def _permissions(raw: str | None) -> set[str]:

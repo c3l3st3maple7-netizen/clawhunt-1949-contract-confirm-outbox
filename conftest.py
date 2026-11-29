@@ -1,8 +1,10 @@
+import os
 import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
@@ -10,6 +12,21 @@ sys.path.insert(0, str(ROOT))
 from app import main as doc_main  # noqa: E402
 from app.crm import Company, CompanyDirectory  # noqa: E402
 from app.models import Contract, ContractField, ContractProblem  # noqa: E402
+
+# The deployment is PostgreSQL 16. The suite runs on SQLite by default so a reviewer needs nothing
+# installed, and on PostgreSQL when TEST_DATABASE_URL points at a server: the same tests, the same
+# assertions, exercised against the database the order names. scripts/verify_postgres.sh does the
+# migration and the run in one command.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
+PG_TABLES = (
+    "doc_contract_snapshot",
+    "doc_outbox",
+    "doc_membership_record",
+    "doc_transaction_record",
+    "doc_contract_problem",
+    "doc_contract_field",
+    "doc_contract",
+)
 
 
 DIRECTORY = CompanyDirectory(
@@ -31,9 +48,39 @@ FIELDS = {
 }
 
 
+@pytest.fixture(scope="session")
+def postgres_engine():
+    """Bring the PostgreSQL schema up through Alembic once, when a server URL is given."""
+
+    if not TEST_DATABASE_URL:
+        yield None
+        return
+    from alembic import command
+    from alembic.config import Config
+
+    config = Config(str(ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(ROOT / "migrations"))
+    config.set_main_option("sqlalchemy.url", TEST_DATABASE_URL)
+    command.upgrade(config, "head")
+    engine = create_engine(TEST_DATABASE_URL, future=True)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
 @pytest.fixture
-def db(tmp_path):
-    doc_main.configure(f"sqlite:///{tmp_path / 'doc.db'}", DIRECTORY)
+def db(tmp_path, postgres_engine):
+    if postgres_engine is None:
+        doc_main.configure(f"sqlite:///{tmp_path / 'doc.db'}", DIRECTORY)
+        return doc_main.app.state.session_factory
+    # On PostgreSQL the schema comes from Alembic only: configure() is told not to create it, so a
+    # table that the migration does not create makes the run fail instead of being papered over.
+    if not getattr(doc_main.app.state, "pg_configured", False):
+        doc_main.configure(TEST_DATABASE_URL, DIRECTORY, create_schema=False)
+        doc_main.app.state.pg_configured = True
+    with postgres_engine.begin() as connection:
+        connection.execute(text(f"TRUNCATE {', '.join(PG_TABLES)} RESTART IDENTITY CASCADE"))
     return doc_main.app.state.session_factory
 
 

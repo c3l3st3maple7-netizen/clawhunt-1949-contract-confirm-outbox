@@ -64,6 +64,34 @@ second confirm cannot write a second snapshot: a repeated call returns the exist
 snapshot that won instead of a 500. On PostgreSQL the contract row is also read `FOR UPDATE`, so two
 reviewers pressing confirm at the same moment are serialised before either writes.
 
+## Running the suite on PostgreSQL 16
+
+The deployment database is PostgreSQL 16. The suite runs on SQLite by default so a reviewer needs
+nothing installed; point `TEST_DATABASE_URL` at a PostgreSQL 16 database to run the *same* suite on the
+database the order names, including the checks that only exist there:
+
+```bash
+pip install -r requirements.txt
+TEST_DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/dbname sh scripts/verify_postgres.sh
+```
+
+The script runs `alembic upgrade head`, `alembic downgrade -1`, `alembic upgrade head` and then the whole
+suite against that database, writing the raw output of every command to `deliver/postgres-*.log`. With
+`TEST_DATABASE_URL` set, `conftest.py` migrates with Alembic and truncates the tables between tests instead
+of creating a SQLite file.
+
+`tests/test_postgres.py` holds the five checks that need a real server and skip without one:
+
+1. `show server_version` starts with `16.`;
+2. `doc_contract_snapshot.payload` and `doc_outbox_event.payload` are `jsonb` in `information_schema`;
+3. a snapshot payload is read back with the JSONB operators by `prompt_version` and by a field's
+   confidence;
+4. two sessions confirming the same contract at once are serialised by the `FOR UPDATE` row lock and
+   both receive the same snapshot, with exactly one outbox event;
+5. a failure after the writes leaves no snapshot, no status change, no outbox event and no derived record.
+
+Without `TEST_DATABASE_URL` the run is `32 passed, 5 skipped` — the skips are precisely these five.
+
 ## Layout
 
 ```
@@ -76,7 +104,7 @@ app/db.py         engine and session factory (DOC_DATABASE_URL)
 migrations/       Alembic 0001_confirm (snapshot, outbox and their neighbours; JSONB on PostgreSQL)
 docs/openapi.json the exported description of the three routes
 scripts/          export_openapi.py, acceptance_demo.py, deliver.sh
-tests/            37 pytest tests
+tests/            37 pytest tests (+5 PostgreSQL checks that skip without TEST_DATABASE_URL)
 deliver/          raw evidence: pytest.log, alembic.log, acceptance.log, openapi.log
 ```
 

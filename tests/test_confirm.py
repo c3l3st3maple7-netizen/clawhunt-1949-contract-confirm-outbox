@@ -266,32 +266,55 @@ def test_a_concurrent_confirm_returns_the_snapshot_that_won(db, client, monkeypa
 
 def test_a_database_failure_on_the_http_path_leaves_nothing_behind(db, client):
     """AC2 on the real route, with no test hook in play: a database trigger aborts the outbox insert,
-    so the request fails and the snapshot, status change, event and records are all rolled back."""
+    so the request fails and the snapshot, status change, event and records are all rolled back.
+    The trigger is what each database offers: RAISE(ABORT) on SQLite, a plpgsql trigger on
+    PostgreSQL 16, so the same failure is exercised on the database the order names."""
     from sqlalchemy import text
 
     contract_id = seed_contract(db)
     resolve_flagged(db, contract_id)
 
     session = db()
-    session.execute(text(
-        "CREATE TRIGGER fail_outbox BEFORE INSERT ON doc_outbox "
-        "BEGIN SELECT RAISE(ABORT, 'outbox unavailable'); END;"
-    ))
+    postgres = session.get_bind().dialect.name == "postgresql"
+    if postgres:
+        session.execute(text(
+            "CREATE OR REPLACE FUNCTION doc_fail_outbox() RETURNS trigger AS $$ "
+            "BEGIN RAISE EXCEPTION 'outbox unavailable'; END; $$ LANGUAGE plpgsql"
+        ))
+        session.execute(text(
+            "CREATE TRIGGER fail_outbox BEFORE INSERT ON doc_outbox "
+            "FOR EACH ROW EXECUTE FUNCTION doc_fail_outbox()"
+        ))
+    else:
+        session.execute(text(
+            "CREATE TRIGGER fail_outbox BEFORE INSERT ON doc_outbox "
+            "BEGIN SELECT RAISE(ABORT, 'outbox unavailable'); END;"
+        ))
     session.commit()
     session.close()
 
-    response = client.post(f"/api/doc/contracts/{contract_id}/confirm", headers=CONFIRM_HEADERS)
-    assert response.status_code == 500, response.text
+    try:
+        response = client.post(f"/api/doc/contracts/{contract_id}/confirm", headers=CONFIRM_HEADERS)
+        assert response.status_code == 500, response.text
 
-    session = db()
-    contract = session.get(Contract, contract_id)
-    assert contract.status == "review_pending"
-    assert contract.confirmed_by is None and contract.confirmed_at is None
-    assert session.scalars(select(ContractSnapshot).where(ContractSnapshot.contract_id == contract_id)).all() == []
-    assert session.scalars(select(OutboxEvent).where(OutboxEvent.aggregate_id == contract_id)).all() == []
-    assert session.scalars(select(MembershipRecord).where(MembershipRecord.contract_id == contract_id)).all() == []
-    assert session.scalars(select(TransactionRecord).where(TransactionRecord.contract_id == contract_id)).all() == []
-    session.close()
+        session = db()
+        contract = session.get(Contract, contract_id)
+        assert contract.status == "review_pending"
+        assert contract.confirmed_by is None and contract.confirmed_at is None
+        assert session.scalars(select(ContractSnapshot).where(ContractSnapshot.contract_id == contract_id)).all() == []
+        assert session.scalars(select(OutboxEvent).where(OutboxEvent.aggregate_id == contract_id)).all() == []
+        assert session.scalars(select(MembershipRecord).where(MembershipRecord.contract_id == contract_id)).all() == []
+        assert session.scalars(select(TransactionRecord).where(TransactionRecord.contract_id == contract_id)).all() == []
+        session.close()
+    finally:
+        session = db()
+        if postgres:
+            session.execute(text("DROP TRIGGER IF EXISTS fail_outbox ON doc_outbox"))
+            session.execute(text("DROP FUNCTION IF EXISTS doc_fail_outbox()"))
+        else:
+            session.execute(text("DROP TRIGGER IF EXISTS fail_outbox"))
+        session.commit()
+        session.close()
 
 
 def test_second_reviewer_flag_comes_from_the_environment(db, client, monkeypatch):
