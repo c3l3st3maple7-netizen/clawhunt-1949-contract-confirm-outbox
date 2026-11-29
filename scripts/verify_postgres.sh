@@ -31,13 +31,19 @@ PY
 
 echo "== alembic upgrade head"
 alembic -x url="$TEST_DATABASE_URL" upgrade head > "deliver/postgres-alembic-upgrade-$STAMP.log" 2>&1
-echo "exit=$?"
+echo "exit=$?" | tee -a "deliver/postgres-alembic-upgrade-$STAMP.log"
+echo "$ alembic current" >> "deliver/postgres-alembic-upgrade-$STAMP.log"
+alembic -x url="$TEST_DATABASE_URL" current >> "deliver/postgres-alembic-upgrade-$STAMP.log" 2>&1
 echo "== alembic downgrade -1"
 alembic -x url="$TEST_DATABASE_URL" downgrade -1 > "deliver/postgres-alembic-downgrade-$STAMP.log" 2>&1
-echo "exit=$?"
+echo "exit=$?" | tee -a "deliver/postgres-alembic-downgrade-$STAMP.log"
+echo "$ alembic current (empty = the database is at no revision)" >> "deliver/postgres-alembic-downgrade-$STAMP.log"
+alembic -x url="$TEST_DATABASE_URL" current >> "deliver/postgres-alembic-downgrade-$STAMP.log" 2>&1
 echo "== alembic upgrade head (second time)"
 alembic -x url="$TEST_DATABASE_URL" upgrade head > "deliver/postgres-alembic-upgrade2-$STAMP.log" 2>&1
-echo "exit=$?"
+echo "exit=$?" | tee -a "deliver/postgres-alembic-upgrade2-$STAMP.log"
+echo "$ alembic current" >> "deliver/postgres-alembic-upgrade2-$STAMP.log"
+alembic -x url="$TEST_DATABASE_URL" current >> "deliver/postgres-alembic-upgrade2-$STAMP.log" 2>&1
 echo "== pytest"
 TEST_DATABASE_URL="$TEST_DATABASE_URL" python3 -m pytest -v > "deliver/postgres-pytest-$STAMP.log" 2>&1
 echo "exit=$?"
